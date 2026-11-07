@@ -7,7 +7,8 @@
     "orderMode": "confirmation",
     "currency": "EUR",
     "priceBasis": "bez PDV-a",
-    "priceListVersion": "Cenovnik kalendara 2027 (EUR bez PDV-a 20 %, plativo u dinarima; dostava besplatna za kupovine preko 12.000 RSD; uštampavanje nije u cenovniku)"
+    "priceListVersion": "Cenovnik kalendara 2027 (EUR bez PDV-a 20 %, plativo u dinarima; dostava besplatna za kupovine preko 12.000 RSD; uštampavanje nije u cenovniku)",
+    "stockUpdatedAt": "2026-11-07"
   },
   "products": {
     "ikone-7-lista": {
@@ -55,7 +56,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/manastiri-7-lista/index.html",
       "image": "assets/img/kalendari/manastiri-7-lista/web-2027-r20260921/card-white.webp",
-      "stock": null,
+      "stock": 565,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -112,7 +113,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/stara-srbija-7-lista/index.html",
       "image": "assets/img/kalendari/stara-srbija-7-lista/web-2027-r20260921/card-white.webp",
-      "stock": null,
+      "stock": 1100,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -150,7 +151,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/vojvodina-7-lista/index.html",
       "image": "assets/img/kalendari/vojvodina-7-lista/web-2027/card-white.webp",
-      "stock": null,
+      "stock": 555,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
