@@ -245,6 +245,7 @@
       status.textContent = availabilityText(s.panel, key, entry);
     }
     el.appendChild(status);
+    showStockDate(el, data.config && data.config.stockUpdatedAt);
 
     if (key === "dostupno" || (key === "na-stanju" && mode(data) === "confirmation")) {
       line(el, "kal-avail__note", CONFIRM_NOTE);
@@ -269,8 +270,22 @@
     el.hidden = false;
   }
 
+  function showStockDate(parent, date) {
+    if (!parent || !isDate(date)) return;
+    var note = document.createElement("p");
+    note.className = "kal-avail__note";
+    note.appendChild(document.createTextNode("Lager ažuriran "));
+    var time = document.createElement("time");
+    time.dateTime = date;
+    time.textContent = formatDate(date);
+    note.appendChild(time);
+    parent.appendChild(note);
+  }
+
   load().then(function (data) {
     var thr = threshold(data);
+    var title = document.querySelector(".kal-cat-hero h1");
+    if (title) showStockDate(title.parentNode, data.config && data.config.stockUpdatedAt);
     slots.forEach(function (el) {
       var entry = data.products[el.getAttribute("data-product-id")];
       var key = statusFor(entry, thr, data);
