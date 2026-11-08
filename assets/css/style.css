@@ -4228,3 +4228,14 @@ a.cart-line__media:focus-visible{ outline: 2px solid var(--crimson); outline-off
   .kal-detail__toolbar output{ min-width: 32px; }
   .lightbox--detail .lightbox__caption strong{ font-size: 14px; }
 }
+
+.dg-shipping-meter { display: grid; gap: .4rem; margin: .7rem 0; color: var(--ink, #12151c); font-size: .9rem; }
+.dg-shipping-meter__bar { display: block; width: 100%; height: .45rem; appearance: none; border: 0; border-radius: 1em; overflow: hidden; background: #ece9e6; }
+.dg-shipping-meter__bar::-webkit-progress-bar { background: #ece9e6; }
+.dg-shipping-meter__bar::-webkit-progress-value { background: linear-gradient(90deg,#ff7a18,#e53c87); }
+.dg-shipping-meter__bar::-moz-progress-bar { background: linear-gradient(90deg,#ff7a18,#e53c87); }
+.dg-shipping-meter__basis { color: var(--muted, #4d515b); }
+.kal-work-example { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 0; max-width: 52rem; }
+.kal-work-example figure { margin: 0; }
+.kal-work-example img { display: block; width: 100%; height: auto; border-radius: .5rem; }
+.kal-work-example figcaption { margin-top: .45rem; font-size: .9rem; font-weight: 600; }

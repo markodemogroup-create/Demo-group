@@ -488,6 +488,49 @@
   }
 
   var drawerData = null;
+  // Inventory prices and merchandise totals are net EUR cents; round VAT on the basket once.
+  function shippingAmounts(data, view) {
+    var policy = data.config && data.config.freeShipping;
+    if (!policy || !Number.isSafeInteger(policy.thresholdGrossCents) || policy.thresholdGrossCents <= 0 ||
+        !Number.isInteger(policy.vatPercent) || policy.vatPercent < 0 ||
+        !view.units || view.blocked) return null;
+    var gross = view.totalPara + Math.round(view.totalPara * policy.vatPercent / 100);
+    return { gross: gross, target: policy.thresholdGrossCents, left: Math.max(0, policy.thresholdGrossCents - gross) };
+  }
+
+  function shippingNote(data) {
+    var policy = data.config && data.config.freeShipping;
+    return policy ? "Besplatna dostava od " + money(policy.thresholdGrossCents) + " vrednosti robe sa PDV-om." : "Dostavu potvrđujemo u ponudi.";
+  }
+
+  function updateShippingMeter(parent, data, view) {
+    var meter = parent.querySelector(".dg-shipping-meter");
+    var amounts = shippingAmounts(data, view);
+    var pickup = form && fieldValue("Način preuzimanja") === "Lično preuzimanje u Šapcu";
+    if (pickup || !amounts) {
+      if (meter) meter.remove();
+      return;
+    }
+    if (!meter) {
+      meter = el("div", "dg-shipping-meter");
+      meter.appendChild(el("strong", "dg-shipping-meter__text"));
+      meter.firstChild.setAttribute("aria-live", "polite");
+      var progress = el("progress", "dg-shipping-meter__bar");
+      progress.setAttribute("aria-label", "Napredak do besplatne dostave");
+      meter.appendChild(progress);
+      meter.appendChild(el("small", "dg-shipping-meter__basis"));
+      var total = parent.querySelector(".cart-drawer__total, .cart-summary__row--total");
+      total.insertAdjacentElement("afterend", meter);
+    }
+    meter.firstChild.textContent = amounts.left ? "Još " + money(amounts.left) + " do besplatne dostave." : "Dostava je besplatna.";
+    meter.lastChild.textContent = "Roba sa PDV-om: " + money(amounts.gross) + " · Prag: " + money(amounts.target);
+
+    var bar = meter.querySelector("progress");
+    bar.max = amounts.target;
+    bar.value = Math.min(amounts.target, amounts.gross);
+    bar.setAttribute("aria-valuetext", meter.firstChild.textContent);
+  }
+
   function renderDrawer(data, addedId) {
     drawerData = data;
     var focused = drawerEl.contains(document.activeElement) ? document.activeElement.getAttribute("data-focus-key") : null;
@@ -558,6 +601,7 @@
             addedBox.hidden = true;
             var next = evaluate(data);
             drawerEl.querySelector(".cart-drawer__total b").textContent = money(next.totalPara);
+            updateShippingMeter(drawerEl.querySelector(".cart-drawer__foot"), data, next);
             commit(next);
           } else {
             renderDrawer(data, null);
@@ -606,7 +650,8 @@
       total.appendChild(document.createTextNode(" "));   /* read as "label amount", not "PDV-a0,77" */
       total.appendChild(el("b", null, money(view.totalPara)));
       foot.appendChild(total);
-      foot.appendChild(el("p", "cart-drawer__note", "Cene " + inv.priceBasis(data) + ". Uštampavanje i dostava nisu uključeni. Bez online plaćanja — porudžbinu šaljete iz korpe. " + inv.confirmNote));
+      updateShippingMeter(foot, data, view);
+      foot.appendChild(el("p", "cart-drawer__note", "Cene " + inv.priceBasis(data) + ". Uštampavanje se dogovara posebno. Bez online plaćanja — porudžbinu šaljete iz korpe. " + inv.confirmNote));
 
       var view_ = el("a", "btn btn--block", "Pogledajte korpu");
       view_.href = rootUrl + "korpa/index.html";
@@ -666,6 +711,7 @@
       box.appendChild(priceRow);
       /* the list price never includes the imprint — said right beside the price, above the purchase controls */
       box.appendChild(el("p", "kal-buy__note", "Cena kalendara bez uštampavanja. Uštampavanje se obračunava prema dogovoru."));
+      box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
       /* the confirmation sentence is shown once per page — in the availability panel above (calendar-inventory.js) */
 
       if (inv.orderable(data, entry)) {
@@ -1065,9 +1111,10 @@
         r.appendChild(el("b", null, t[1]));
         summaryEl.appendChild(r);
       });
+      updateShippingMeter(summaryEl, data, view);
       summaryEl.appendChild(el("p", "cart-summary__note",
         "Cene su iz Cenovnika kalendara 2027: u evrima, " + basis + " (PDV 20 %), plative u dinarima — iznos u dinarima i PDV obračunavaju se na računu. " +
-        "Uštampavanje logotipa i dostava nisu uključeni; za iznose kupovine preko 12.000 dinara troškove dostave snosi Demo Group. Iznos nije račun."));
+        "Uštampavanje se dogovara posebno. " + shippingNote(data) + " Iznos nije račun."));
       var pay = el("p", "cart-summary__pay");
       pay.appendChild(el("b", null, "Bez online plaćanja. "));
       pay.appendChild(document.createTextNode(inv.confirmNote));
@@ -1155,6 +1202,10 @@
     out.push("Iznos robe " + inv.priceBasis(lastData) + ": " + money(view.totalPara) + " (plativo u dinarima; bez uštampavanja i dostave)");
     out.push("Uštampavanje logotipa: " + fieldValue("Uštampavanje"));
     out.push("Preuzimanje: " + (fieldValue("Način preuzimanja") || "nije navedeno"));
+    if (isDelivery()) {
+      var deliveryAmounts = shippingAmounts(lastData, view);
+      if (deliveryAmounts && !deliveryAmounts.left) out.push("Dostava: bez naknade prema vrednosti robe sa PDV-om.");
+    }
     if (isDelivery()) out.push("Adresa za dostavu: " + [fieldValue("Adresa"), [fieldValue("Poštanski broj"), fieldValue("Grad")].filter(Boolean).join(" ")].filter(Boolean).join(", "));
     out.push("");
     out.push("Iznosi su izračunati na sajtu prema Cenovniku kalendara 2027 u trenutku porudžbine (u evrima, bez PDV-a) i zahtevaju proveru pre izdavanja računa; iznos u dinarima, PDV, uštampavanje i dostava obračunavaju se na računu. Bez online plaćanja — " + inv.confirmNote);
@@ -1310,6 +1361,13 @@
   function syncDelivery() {
     if (!deliveryBox) return;
     var on = isDelivery();
+    if (lastData && summaryEl && summaryEl.querySelector(".cart-summary__row--total")) {
+      updateShippingMeter(summaryEl, lastData, evaluate(lastData));
+    }
+    if (drawerEl && !drawerEl.hidden && drawerData) {
+      var foot = drawerEl.querySelector(".cart-drawer__foot");
+      if (foot && foot.querySelector(".cart-drawer__total")) updateShippingMeter(foot, drawerData, evaluate(drawerData));
+    }
     deliveryBox.hidden = !on;
     Array.prototype.forEach.call(deliveryBox.querySelectorAll("input, select, textarea"), function (f) {
       f.disabled = !on;
