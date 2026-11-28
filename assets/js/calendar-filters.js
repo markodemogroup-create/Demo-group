@@ -105,7 +105,7 @@
   }
 
   /* ---- address state ---------------------------------------------------- */
-  var PARAMS = ["vrsta", "q", "tema", "format", "sort"];
+  var PARAMS = ["vrsta", "q", "tema", "format", "sort", "praznici"];
   function readUrl() {
     var p = {};
     try {
@@ -148,6 +148,7 @@
     var theme = form.querySelector('select[name="tema"]');
     var format = form.querySelector('select[name="format"]');      /* optional: only the desk category has it */
     var typeChips = Array.prototype.slice.call(document.querySelectorAll("[data-kal-type-chips] [data-kal-type]"));   /* optional: all-calendar catalog */
+    var holiday = form.elements.praznici;
     var typeId = "";
     var countEl = document.querySelector("[data-kal-count]");
     var sort = form.querySelector('select[name="sort"]');
@@ -196,6 +197,7 @@
       var hayTokens = tokens(name + " " + year + " " + alias + " " + sku);
       return {
         el: card,
+        holiday: window.dgHolidaySkus.has(sku),
         index: i,
         name: name,
         theme: card.dataset.kalTheme || "",
@@ -208,6 +210,7 @@
     var total = items.length;
 
     function matches(item, queryTokens, themeId, formatId) {
+      if (holiday.checked && !item.holiday) return false;
       if (typeId && item.type !== typeId) return false;
       if (themeId && item.theme !== themeId) return false;
       if (formatId && item.format !== formatId) return false;
@@ -261,6 +264,7 @@
         var chip = chipFor(typeId);
         scope = " u kategoriji „" + (chip ? chip.textContent.replace(/\s+/g, " ").trim() : typeId) + "“";
       }
+      if (holiday.checked) detail += " · Sa crkvenim praznicima";
       if (formatId) detail += " · Format: " + optionLabel(format);
       if (themeId) detail += " · Tema: " + themeLabel();
       if (sort.value === "az") detail += " · Sortiranje: naziv A–Ž";
@@ -270,15 +274,16 @@
       if (badge) badge.textContent = String(active);
       /* "default" = nothing narrows the catalogue; phones then fold the result-count/reset row (CSS §29),
          the live status stays in the accessibility tree */
-      form.setAttribute("data-kal-state", (active || typeId || queryTokens.length) ? "filtered" : "default");
+      form.setAttribute("data-kal-state", (active || holiday.checked || typeId || queryTokens.length) ? "filtered" : "default");
       if (persist !== false) {
-        writeUrl({ vrsta: typeId, q: q.value.replace(/\s+/g, " ").trim().slice(0, 60), tema: themeId, format: formatId, sort: sort.value === "az" ? "az" : "" });
+        writeUrl({ praznici: holiday.checked ? "1" : "", vrsta: typeId, q: q.value.replace(/\s+/g, " ").trim().slice(0, 60), tema: themeId, format: formatId, sort: sort.value === "az" ? "az" : "" });
       }
     }
 
     /* address → controls (validated against what this page actually offers) */
     function loadFromUrl() {
       var p = readUrl();
+      holiday.checked = p.praznici === "1";
       q.value = typeof p.q === "string" ? p.q.replace(/\s+/g, " ").trim().slice(0, 60) : "";
       theme.value = hasOption(theme, p.tema) ? p.tema : "";
       if (format) format.value = hasOption(format, p.format) ? p.format : "";
@@ -302,6 +307,7 @@
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); apply(); });
     q.addEventListener("input", schedule);
+    holiday.addEventListener("change", function () { apply(); });
     q.addEventListener("search", schedule);                     /* native clear control */
     q.addEventListener("compositionstart", function () { composing = true; cancel(); });   /* drop any pending pre-IME update */
     q.addEventListener("compositionend", function () { composing = false; schedule(); });

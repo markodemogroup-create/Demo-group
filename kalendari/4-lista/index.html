@@ -78,6 +78,7 @@
     } catch (e) {}
   })();
   </script>
+<link rel="stylesheet" href="../../assets/css/calendar-guide.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Preskoči na sadržaj</a>
@@ -197,6 +198,7 @@
             <label class="field"><span>Sortiranje</span><select name="sort"><option value="" selected>Postojeći redosled</option><option value="az">Naziv A–Ž</option></select></label>
           </div>
         </div>
+        <label class="dg-holiday"><input type="checkbox" name="praznici" value="1"> Sa crkvenim praznicima</label>
         <div class="kal-filter__foot">
           <p class="kal-filter__status" role="status" aria-live="polite" data-kal-status></p>
           <button class="btn btn--outline kal-filter__reset" type="reset">Poništi filtere</button>
@@ -440,10 +442,12 @@
 </nav>
 
 <script src="../../assets/js/site.js" defer></script>
+<script src="../../assets/js/calendar-holidays.js" defer></script>
 <script src="../../assets/js/calendar-filters.js" defer></script>
 <script src="../../assets/js/calendar-inventory.js?v=20261021-stock1" defer></script>
 <script src="../../assets/js/calendar-cart.js" defer></script>
 <script src="../../assets/js/calendar-inquiry.js" defer></script>
 <script src="../../assets/js/calendar-back.js" defer></script>
+<script src="../../assets/js/calendar-guide.js" defer></script>
 </body>
 </html>

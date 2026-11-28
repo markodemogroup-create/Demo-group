@@ -1,0 +1,7 @@
+.dg-holiday{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;color:#293743;font-weight:650;cursor:pointer}
+.dg-holiday input{width:19px;height:19px;accent-color:#a51d2d}
+.dg-launch{border:1px solid #a51d2d;background:white;color:#90212d;border-radius:999px;padding:10px 18px;min-height:44px;font:600 15px/1.25 inherit;font-family:inherit;font-weight:650;cursor:pointer}
+.dg-float{position:fixed;right:16px;bottom:18px;z-index:35;box-shadow:0 3px 16px #17212b24}
+.dg-inline{margin:12px 0 10px}.dg-docs summary{padding:12px 0;cursor:pointer;font-weight:650}.dg-docs{width:100%}
+@media(max-width:640px){.kal-cat-hero__copy>.kal-filter{margin:12px 0 0;text-align:left;color:#17212b;background:white}.dg-docs[open] .kal-pdf{display:flex}.dg-float{bottom:max(12px,env(safe-area-inset-bottom));right:10px}}
+@media(max-width:760px){body:has(.action-bar) .dg-float{bottom:calc(68px + env(safe-area-inset-bottom,0px))}}

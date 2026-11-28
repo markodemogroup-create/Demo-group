@@ -710,7 +710,7 @@
       priceRow.appendChild(unit);
       box.appendChild(priceRow);
       /* the list price never includes the imprint — said right beside the price, above the purchase controls */
-      box.appendChild(el("p", "kal-buy__note", "Cena kalendara bez uštampavanja. Uštampavanje se obračunava prema dogovoru."));
+      box.appendChild(el("p", "kal-buy__note", "Cena kalendara je bez štampe logotipa. Štampa logotipa je 20 dinara po komadu."));
       box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
       /* the confirmation sentence is shown once per page — in the availability panel above (calendar-inventory.js) */
 
