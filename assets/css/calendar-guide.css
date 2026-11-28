@@ -5,3 +5,21 @@
 .dg-inline{margin:12px 0 10px}.dg-docs summary{padding:12px 0;cursor:pointer;font-weight:650}.dg-docs{width:100%}
 @media(max-width:640px){.kal-cat-hero__copy>.kal-filter{margin:12px 0 0;text-align:left;color:#17212b;background:white}.dg-docs[open] .kal-pdf{display:flex}.dg-float{bottom:max(12px,env(safe-area-inset-bottom));right:10px}}
 @media(max-width:760px){body:has(.action-bar) .dg-float{bottom:calc(68px + env(safe-area-inset-bottom,0px))}}
+
+@media (max-width:640px){
+  body:has(.dg-bar-ready) .dg-float{display:none}
+  .action-bar.dg-bar-ready{
+    grid-template-columns: minmax(0,1fr) minmax(0,.85fr) minmax(65px,1fr) minmax(103px,1.45fr);
+    column-gap:clamp(4px,1vw,8px);
+    padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+  }
+  .action-bar .dg-bar-launch{
+    display:grid;justify-items:center;align-content:center;gap:3px;
+    min-width:0;min-height:50px;padding:6px 3px;cursor:pointer;
+    background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);
+    font:inherit;font-size:12px;font-weight:700;letter-spacing:-.005em;
+  }
+  .action-bar.dg-bar-ready > :is(a,button){line-height:1.15;padding:5px 2px}
+  .action-bar.dg-bar-ready a:last-child{background:var(--crimson);color:#fff;text-align:center}
+  .dg-bar-launch:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+}

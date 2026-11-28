@@ -48,6 +48,15 @@
     launch.textContent='Demo Group pomoćnik';
     launch.setAttribute('aria-haspopup','dialog');
     document.body.append(launch);
+    const bar=document.querySelector('.action-bar');
+    let barLaunch;
+    if(bar && bar.lastElementChild){
+      barLaunch=launch.cloneNode(false);
+      barLaunch.className='dg-bar-launch';
+      barLaunch.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14a3 3 0 0 1-3 3H9l-5 4V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8 8h8M8 12h5"/></svg>Pomoćnik';
+      bar.lastElementChild.before(barLaunch);
+      bar.classList.add('dg-bar-ready');
+    }
     let inlineLaunch;
     if(current && box){
       inlineLaunch=launch.cloneNode(true);
@@ -157,6 +166,7 @@
     let opener=launch;
     function openGuide(event){opener=event.currentTarget;dialog.showModal();$('header button').focus()}
     launch.onclick=openGuide;
+    if(barLaunch)barLaunch.onclick=openGuide;
     if(inlineLaunch)inlineLaunch.onclick=openGuide;
     $('header button').onclick=()=>dialog.close();dialog.onclose=()=>opener.focus();
     $('.quick').onclick=questions;$('.contact').onclick=()=>{say('Kako da vas kontaktiram?',true);team()};
