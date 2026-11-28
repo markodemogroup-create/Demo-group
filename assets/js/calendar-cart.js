@@ -1506,7 +1506,44 @@
     render(lastData);
   });
 
-  inv.load().then(render).catch(function () {
+  // Only a confirmed chat transfer writes this per-tab selection. Apply all rows together.
+  function importQuote(data) {
+    var token = new URLSearchParams(location.search).get("izbor");
+    if (!token || !/^[a-z0-9-]{8,64}$/i.test(token)) return "";
+    var key = "dgQuote:" + token;
+    try {
+      var raw = sessionStorage.getItem(key);
+      if (!raw) return "";
+      var chosen = JSON.parse(raw);
+      var cart = readCart();
+      if (!Array.isArray(chosen) || !chosen.length) return "";
+      for (var item of chosen) {
+        var entry = data.products[item.productId];
+        if (!entry || !inv.orderable(data, entry) || !Number.isSafeInteger(item.quantity) ||
+            item.quantity < 1 || item.quantity > QTY_LIMIT ||
+            (inv.stockKnown(data, entry) && item.quantity > entry.stock)) {
+          return "Izbor iz razgovora nije prenet. Proverite dostupnost ili količinu modela.";
+        }
+        var line = lineFor(cart, item.productId);
+        if (!line) { line = { productId: item.productId }; cart.push(line); }
+        line.quantity = item.quantity;
+        line.lastPrice = inv.priceFor(data, entry);
+        delete line.lastPriceRsd;
+        delete line.wanted;
+      }
+      writeCart(cart);
+      if (JSON.stringify(readCart()) !== JSON.stringify(cart)) return "Izbor nije sačuvan. Proverite da li pregledač dozvoljava čuvanje korpe.";
+      sessionStorage.removeItem(key);
+      return "Modeli i količine iz razgovora preneti su u korpu.";
+    } catch (error) {
+      return "Izbor nije prenet. Pokušajte ponovo iz razgovora.";
+    }
+  }
+  inv.load().then(function (data) {
+    var message = importQuote(data);
+    render(data);
+    if (message) notice([noticeEl && !noticeEl.hidden ? noticeEl.textContent : "", message].filter(Boolean).join(" "));
+  }).catch(function () {
     if (loadingEl) loadingEl.hidden = true;
     if (layoutEl) layoutEl.hidden = true;
     if (orderEl) orderEl.hidden = true;

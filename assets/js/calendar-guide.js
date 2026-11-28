@@ -67,8 +67,8 @@
     const host = document.createElement('div');document.body.append(host);
     const ui = host.attachShadow({mode:'open'});
     ui.innerHTML = `<style>
-    *{box-sizing:border-box}dialog{font:16px/1.48 Inter,Arial,sans-serif;color:#1e2834;border:1px solid #ddd;border-radius:18px;background:#fff;position:fixed;inset:auto 18px 18px auto;margin:0;padding:0;width:min(420px,calc(100vw - 32px));height:min(640px,90dvh);max-height:none;box-shadow:0 18px 65px #18222c36}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#12192240}header,footer{padding:14px 16px}header{display:flex;gap:8px;align-items:center;border-top:4px solid #b82230;border-bottom:1px solid #e6e7e9}header .logo{width:42px;height:42px;object-fit:contain;flex:none}header strong,small{display:block}header small:empty{display:none}small{color:#56616b}button,input{font:inherit}button,a{color:#91202c}button{cursor:pointer;background:white;border:1px solid #ded5d6;border-radius:9px;padding:8px 11px;min-height:40px}header button{margin-left:auto;width:44px;font-size:21px}section{flex:1;overflow:auto;min-height:0;padding:14px;background:#faf9f8}p{padding:10px 13px;margin:0 15px 9px 0;background:#fff;border:1px solid #e6e3e1;border-radius:12px;white-space:pre-line;overflow-wrap:anywhere}.mine{margin:0 0 9px 20px;background:#f4e9e9}.choices{display:grid;gap:5px;margin:6px 0 12px}.choices button{text-align:left}.action{display:block;margin:6px 0 10px;font-weight:650;text-underline-offset:3px}.quick{font-size:14px;margin:0 0 7px}footer{border-top:1px solid #e3e3e3}form{display:flex;gap:7px}input{min-width:0;flex:1;border:1px solid #aeb2b8;border-radius:8px;padding:9px}form button{background:#962431;color:white;border:0}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1464ab;outline-offset:2px}button:disabled{opacity:.55}@media(max-width:640px){dialog{inset:auto 0 0;width:100%;max-width:none;height:min(680px,94dvh);border-radius:16px 16px 0 0}footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}}</style>
-    <dialog aria-labelledby="dg-title"><header><img class="logo" width="42" height="42" alt=""><div><strong id="dg-title">Demo Group pomoćnik</strong><small></small></div><button type="button" aria-label="Zatvori razgovor">×</button></header><section role="log" aria-label="Razgovor" aria-live="polite"></section><footer><button class="quick" type="button">Ponuđena pitanja</button> <button class="quick contact" type="button">Kontakt</button><form><input aria-label="Vaše pitanje" maxlength="360" placeholder="Napišite pitanje…" autocomplete="off"><button disabled>Pošalji</button></form></footer></dialog>`;
+    *{box-sizing:border-box}dialog{font:16px/1.48 Inter,Arial,sans-serif;color:#1e2834;border:1px solid #ddd;border-radius:18px;background:#fff;position:fixed;inset:auto 18px 18px auto;margin:0;padding:0;width:min(420px,calc(100vw - 32px));height:min(640px,90dvh);max-height:none;box-shadow:0 18px 65px #18222c36}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#12192240}header,footer{padding:14px 16px}header{display:flex;gap:8px;align-items:center;border-top:4px solid #b82230;border-bottom:1px solid #e6e7e9}header .logo{width:42px;height:42px;object-fit:contain;flex:none}header strong,small{display:block}header small:empty{display:none}small{color:#56616b}button,input{font:inherit}button,a{color:#91202c}button{cursor:pointer;background:white;border:1px solid #ded5d6;border-radius:9px;padding:8px 11px;min-height:40px}header button{margin-left:auto;width:44px;font-size:21px}section{flex:1;overflow:auto;min-height:0;padding:14px;background:#faf9f8}p{padding:10px 13px;margin:0 15px 9px 0;background:#fff;border:1px solid #e6e3e1;border-radius:12px;white-space:pre-line;overflow-wrap:anywhere}.mine{margin:0 0 9px 20px;background:#f4e9e9}.choices{display:grid;gap:5px;margin:6px 0 12px}.choices button{text-align:left}.action{display:block;margin:6px 0 10px;font-weight:650;text-underline-offset:3px}.quick{font-size:14px;margin:0 0 7px}footer{border-top:1px solid #e3e3e3}.composer{display:flex;gap:7px}input{min-width:0;flex:1;border:1px solid #aeb2b8;border-radius:8px;padding:9px}.composer button{background:#962431;color:white;border:0}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1464ab;outline-offset:2px}button:disabled{opacity:.55}@media(max-width:640px){dialog{inset:auto 0 0;width:100%;max-width:none;height:min(680px,94dvh);border-radius:16px 16px 0 0}footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}}dialog:has(.welcome-actions){height:min(390px,90dvh)}.welcome-actions{display:flex;flex-wrap:wrap;gap:7px}.welcome-actions button{font-size:14px}.quote{padding:12px 14px;border:1px solid #e4dedf;border-radius:12px;background:white;margin-bottom:10px}.quote-line{white-space:pre-line;padding:5px 0}.quote-line+.quote-line{border-top:1px solid #eee}.quote strong{display:block;margin-top:7px}.quote-note{font-size:14px;margin-top:8px}.quote strong:last-child{color:#87202b}.quote-controls{margin-top:12px;border-top:1px solid #eee;padding-top:10px}.quote-buttons{display:flex;gap:6px;flex-wrap:wrap}.quote-buttons button{font-size:14px;min-height:40px}.bulk-contact{font-size:14px;color:#50565c;margin-top:9px;line-height:1.5}.bulk-contact a{text-underline-offset:2px}</style>
+    <dialog aria-labelledby="dg-title"><header><img class="logo" width="42" height="42" alt=""><div><strong id="dg-title">Demo Group pomoćnik</strong><small></small></div><button type="button" aria-label="Zatvori razgovor">×</button></header><section role="log" aria-label="Razgovor" aria-live="polite"></section><footer><button class="quick" type="button">Sva pitanja</button> <button class="quick contact" type="button">Kontakt</button><div class="composer" role="group" aria-label="Poruka pomoćniku"><input type="text" enterkeyhint="send" aria-label="Vaše pitanje" maxlength="360" placeholder="Upišite pitanje ili količine…" autocomplete="off"><button type="button">Pošalji</button></div></footer></dialog>`;
     const $ = s => ui.querySelector(s);
     const dialog=$('dialog'), thread=$('section'), input=$('input');
     const sku=p=>p.sku.slice(0,3)+' '+p.sku.slice(3);
@@ -104,9 +104,231 @@
         if(buy&&qty&&!buy.disabled&&(!Number(qty.max)||n<=Number(qty.max)))choices([['Dodaj '+n+' kom. u korpu za upit',n]],count=>{dialog.close();qty.value=count;qty.dispatchEvent(new Event('change',{bubbles:true}));buy.click()});
       }
     }
+    let lastQuote=[];
+    let lastMode="both";
+    const formats=[
+      /\b(?:7\s*(?:list\w*|l)|sedmolist\w*|sedam list\w*)\b/,
+      /\b(?:4\s*(?:list\w*|l)|cetvorolist\w*|cetiri list\w*)\b/,
+      /\btrodel\w*\b/, /\b(?:12\s*(?:list\w*|l)|poslovn\w*)\b/,
+      /\b(?:ston\w*\s*(?:ii|2)|polozen\w*)\b/, /\b(?:ston\w*|uspravn\w*)\b/
+    ];
+    function printMode(text){
+      const both=/\b(?:sa i bez|bez i sa|sa ili bez|bez ili sa)\b/.test(text);
+      if(both || /\bbez\b/.test(text)&&/\bsa? (?:\w+ )?(?:stamp|log|brend)/.test(text)&&/\b(?:i|ili)\s+(?:bez|sa?)\b/.test(text))return 'both';
+      if(/\bbez (?:\w+ )?(?:stamp|log|brend)/.test(text))return 'plain';
+      if(/\b(?:sa?|uz) (?:\w+ )?(?:stamp|log|brend)/.test(text))return 'printed';
+      return '';
+    }
+    // Customers use "Priroda" for both "Miris prirode" and "Priroda".
+    // Keep the format and series when matching those names against the catalogue.
+    const natureName=text=>text.replace(/\b(?:miris\s+)?prirod[aeu]\b/g,'priroda');
+    const quoteName=p=>natureName(norm(p.name).replace(/^trodelni kalendar /,''));
+    function quotePart(segment,context){
+      let text=natureName(segment.replace(/\b2027\b/g,' '));
+      const code=text.match(/\b400\s?\d{3}\b/)?.[0];
+      const productByCode=code && products.find(p=>p.sku===code.replace(/\s/g,''));
+      if(code && !productByCode)return null;
+      if(code)text=text.replace(code,' ');
+      let group=formats.findIndex(pattern=>pattern.test(text));
+      if(group>=0)text=text.replace(formats[group],' ');
+      const wall=/\bzidn\w*/.test(text);
+      text=text.replace(/\bikon(?:a|e|u|ama|om)\b/g,'ikone')
+        .replace(/\bmanastir(?:a|e|ima)?\b/g,'manastiri')
+        .replace(/\b(moj[eu]|star[eu]) srbij[eu]\b/g,(_,adj)=>adj.startsWith('moj')?'moja srbija':'stara srbija');
+      text=text.replace(/\b(priroda|ikone|moja srbija)\s+2\b/g,'$1 ii');
+      if(group===5 && /\bii\b/.test(text))group=4;
+      if(group===4)text=text.replace(/\bii\b/,' ');
+      const matchName=p=>group===4?quoteName(p).replace(/ ii$/,''):quoteName(p);
+      const named=products.filter(p=>new RegExp('\\b'+matchName(p)+'\\b').test(text))
+        .sort((a,b)=>matchName(b).length-matchName(a).length);
+      const name=named.length?matchName(named[0]):'';
+      if(name)text=text.replace(name,' ');
+      let candidates=name?named.filter(p=>matchName(p)===name):[];
+      if(group>=0)candidates=candidates.filter(p=>kind(p)===group);
+      if(wall)candidates=candidates.filter(p=>kind(p)<2);
+      if(name&&!candidates.length)return null;
+      if(productByCode && ((group>=0&&kind(productByCode)!==group)||(name&&matchName(productByCode)!==name)))return null;
+      const product=productByCode||candidates.find(p=>p.id===context?.product?.id)
+        ||candidates.find(p=>kind(p)===0)||candidates.find(p=>kind(p)===5)||candidates[0];
+      if(product)group=kind(product);
+      else if(group<0&&wall)group=context?.group===1?1:0;
+      // Accept a quantity without a model only when the rest is ordinary quote wording.
+      const numbers=text.match(/[-+]?\d+(?:[.,]\d+)*/g)||[];
+      const quantity=numbers.length===1&&/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(numbers[0])?Number(numbers[0].replaceAll('.','')):null;
+      const words=text.replace(/[-+]?\d+(?:[.,]\d+)*/g,' ').replace(/[.,?!:;()]/g,' ').trim().split(/\s+/).filter(Boolean);
+      const allowed=/^(?:promeni|izmeni|iznosi|iznos|kostalo|izaslo|ispadne|ispada|napisi|posalji|nam|kolicin\w*|jel|imam|bismo|neka|biti|bilo|a|i|ili|od|do|u|na|za|po|sa?|uz|bez|je|su|se|mi|me|nam|bi|bih|da|li|to|te|ovaj|ovih|ove|ovog|tog|taj|onda|toga|ipak|jos|ukupno|samo|sve|zajedno|kolik\w*|kolk\w*|kosta\w*|cen[aeu]|izadje|dodje|izlazi|bilo|bude|treba\w*|zel\w*|hocu|moze\w*|mogu|ako|uzm\w*|uzeli|naruc\w*|poruc\w*|racun\w*|izracun\w*|daj\w*|stavi\w*|dodaj\w*|plus|molim|hvala|pozdrav|dobar|dan|kom\w*|model\w*|sifr\w*|artik\w*|kalenda\w*|zidn\w*|stamp\w*|logotip\w*|logo\w*|brend\w*|moj\w*|nas\w*|vas\w*|din\w*|rsd)$/;
+      if(words.some(w=>!allowed.test(w)))return null;
+      if(group<0 && !context)return null;
+      const itemProduct=product || (group<0?context.product:null);
+      return {group:group<0?context.group:group,product:itemProduct,quantity,hasNumber:numbers.length>0,
+        explicit:!!(code||name||wall||group>=0),mode:printMode(segment)};
+    }
+    function showQuote(lines,mode){
+      lastQuote=lines.map(line=>({...line}));lastMode=mode;pending=null;
+      const card=append('div','','quote');
+      let base=0,printedCount=0,totalCount=0;
+      for(const line of lines){
+        const price=types[line.group][1];
+        const cost=line.quantity*Math.round(price*100);
+        const label=(line.product?line.product.name+' · ':'')+types[line.group][0];
+        append('div',line.quantity+' × '+label+'\n'+money(price)+' po komadu · '+money(cost/100),'quote-line',card);
+        base+=cost;totalCount+=line.quantity;
+        if(mode!=='mixed'||line.mode==='printed')printedCount+=line.quantity;
+      }
+      if((mode!=='printed' && mode!=='mixed') || printedCount<50)append('strong','Bez štampe: '+money(base/100),'',card);
+      if(mode!=='plain'){
+        if(printedCount<50)append('div',minimum,'quote-note',card);
+        else {
+          append('div','Štampa logotipa: '+printedCount+' × 20 din. = '+money(printedCount*20),'quote-note',card);
+          append('strong',(mode==='mixed'?'Ukupno sa štampom na '+printedCount+' od '+totalCount+' komada: ':'Sa štampom: ')+money((base+printedCount*2000)/100),'',card);
+        }
+      }
+      quoteControls(card);scrollQuote(card);
+    }
+    function bulkContact(parent){
+      const row=append('div','Treba vam veća količina? ','bulk-contact',parent);
+      const phone=append('a','Pozovite nas','',row);
+      phone.href='tel:+381666551104';
+      row.append(' ili ');
+      const mail=append('a','pošaljite e-poštu','',row);
+      mail.href='mailto:info@demogroup.rs';
+      row.append('.');
+    }
+    function nextButton(parent,label,fn){
+      const button=append('button',label,'',parent);
+      button.type='button';button.onclick=fn;return button;
+    }
+    function quoteControls(card){
+      thread.querySelectorAll('.quote-controls').forEach(node=>node.remove());
+      const actions=append('div','','quote-controls',card);
+      const buttons=append('div','','quote-buttons',actions);
+      const quoted=lastQuote.slice(), mode=lastMode;
+      function follow(action){lastQuote=quoted;lastMode=mode;quoteAction(action,quoted)}
+      nextButton(buttons,'Pogledaj modele',()=>follow('models'));
+      nextButton(buttons,'Proveri stanje',()=>follow('stock'));
+      bulkContact(actions);
+    }
+    function cheaperQuote(lines){
+      const revised=lines.map(line=>{
+        const lower={0:1,4:5}[line.group];
+        if(lower===undefined)return line;
+        const alternative=line.product && products.find(p=>kind(p)===lower &&
+          quoteName(p)===quoteName(line.product).replace(/ ii$/,''));
+        if(line.product&&!alternative)return line;
+        return {...line,group:lower,product:alternative};
+      });
+      const savings=lines.reduce((sum,l,i)=>sum+l.quantity*(Math.round(types[l.group][1]*100)-Math.round(types[revised[i].group][1]*100)),0)/100;
+      if(!savings){say('Za ovaj izbor nemam povoljniju varijantu istog motiva u cenovniku. Za ponudu prema količini možete se javiti našem timu.');team();return}
+      const changes=revised.flatMap((line,i)=>line===lines[i]?[]:[(line.product?.name||'Kalendar')+' — '+types[line.group][0]+', '+money(types[line.group][1])+' po komadu.']);
+      const quantity=revised.reduce((s,l)=>s+l.quantity,0);
+      const base=revised.reduce((s,l)=>s+Math.round(types[l.group][1]*100)*l.quantity,0)/100;
+      say(changes.join('\n')+'\nUkupno bez štampe: '+money(base)+(quantity>=50?'\nSa štampom na svim kalendarima: '+money(base+20*quantity):'')+'\nUšteda na kalendarima: '+money(savings));
+      choices([['Koristi povoljniju varijantu',revised]],value=>showQuote(value,lastMode));
+    }
+    function quoteAction(action,quote){
+      const lines=quote;
+      const missing=lines.find(l=>!l.product);
+      if(missing){
+        say('Za '+missing.quantity+' komada iz grupe „'+types[missing.group][0]+'“ izaberite model.');
+        choices(products.filter(p=>kind(p)===missing.group).map(p=>[p.name+' · '+sku(p),p]),p=>{
+          missing.product=p;lastQuote=lines;quoteAction(action,lines);
+        });
+        return;
+      }
+      const byId=new Map();
+      for(const {product,quantity} of lines){
+        const item=byId.get(product.id)||{product,quantity:0};
+        item.quantity+=quantity;byId.set(product.id,item);
+      }
+      const items=[...byId.values()];
+      if(action==='models'){
+        for(const {product} of items)link(title(product),new URL(product.url,root).href);
+      }else if(action==='stock'){
+        inv.reload().then(fresh=>{
+          const rows=items.map(({product,quantity})=>{
+            const stock=fresh.products[product.id]?.stock;
+            if(!Number.isInteger(stock))return product.name+' · '+sku(product)+' — stanje na upit za '+quantity+' kom.';
+            return product.name+' · '+sku(product)+' — '+stock.toLocaleString('sr-Latn-RS')+' kom. na stanju. '+(stock>=quantity?'Dovoljno za '+quantity+' kom.':'Za željenih '+quantity+' kom. javite se radi provere.');
+          });
+          say('Lager ažuriran '+inv.formatDate(fresh.config.stockUpdatedAt)+'\n'+rows.join('\n'));
+        }).catch(()=>{say('Trenutno ne mogu da proverim lager. Dostupnost možete potvrditi sa našim timom.');team()});
+      }else{
+        const transferKey=crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+'-'+Math.random().toString(36).slice(2);
+        const target=new URL('korpa/index.html',root);target.searchParams.set('izbor',transferKey);
+        say('Prenesite modele i količine iz ove računice. Ako je neki od ovih modela već u korpi, koristiće se količina iz razgovora. Upit šaljete iz korpe.');
+        const transfer=append('a','Prenesi u korpu za upit','action');
+        transfer.href=target.href;
+        transfer.onclick=event=>{
+          try{sessionStorage.setItem('dgQuote:'+transferKey,JSON.stringify(items.map(i=>({productId:i.product.id,quantity:i.quantity}))))}
+          catch{event.preventDefault();say('Korpa trenutno nije dostupna u ovom pregledu. Za upit se možete javiti našem timu.');team()}
+        };
+        bottom();
+      }
+    }
+    function scrollQuote(card){bottom();if(card.offsetHeight>thread.clientHeight)card.scrollIntoView({block:'start'})}
+    function tryQuote(text,previous){
+      if(lastQuote.length && !/\d/.test(text) && /(?:samo|sama) (?:cena )?(?:stamp|logo)|koliko (?:je|kosta) (?:sama )?stampa/.test(text)){
+        const count=lastQuote.reduce((sum,line)=>sum+line.quantity,0);
+        say(count>=50?'Za '+count+' komada samo štampa logotipa iznosi '+money(count*20)+' (20 din. po komadu).':minimum);return true;
+      }
+      if(/\b(?:lager|stanj\w*|dostup\w*|zalih\w*|raspol\w*)\b|(?:samo|sama) (?:cena )?stamp|koliko kosta stampa|cena stampe/.test(text))return false;
+      if(previous && ['print','stock'].includes(previous.intent) && /^\d+[ .\w]*$/.test(text)&&!/[a-z]/.test(text.replace(/kom(?:ada)?/g,'')))return false;
+      const adding=/^\+|\b(?:dodaj\w*|jos)\b/.test(text);
+      const mode=printMode(text);
+      const parts=text.replace(/\b(sa|bez)\s+(?:i|ili)\s+(bez|sa)\b/g,'obevarijante')
+        .split(/\s*\+\s*|\s*;\s*|\s*,\s*(?=[a-z]|\d+\s)|\s+\bi\s+|\s+plus\s+/).map(s=>s.replace(/obevarijante/g,'sa i bez')).filter(Boolean);
+      if(!/\d/.test(text)&&!lastQuote.length)return false;
+      const defaultProduct=selected||current;
+      const context=lastQuote.length===1?lastQuote[0]:previous?.group>=0?{group:previous.group,product:previous.p}:defaultProduct?{product:defaultProduct,group:kind(defaultProduct)}:null;
+      if(lastQuote.length && !/\d/.test(text) && mode && !/\b(?:na|samo za|osim)\b/.test(text) && /^(?:(?:a|moze|ipak|zelim|jel|koliko|kosta|je|onda|to|ukupno|samo|cena|bi|bilo)\s+)*(?:sa?|bez)\b/.test(text)){
+        showQuote(lastQuote,mode);return true;
+      }
+      if(lastQuote.length>1 && /^(?:a |za |a za )?\d+[?.! ]*$/.test(text)){
+        say('Za koji model menjamo količinu? Napišite, recimo, „ipak 100 stonih“.');return true;
+      }
+      const lines=parts.map((part,i)=>quotePart(part,i===0?context:null));
+      if(lines.some(l=>!l)){
+        if(parts.length>1 && lines.some(l=>l?.hasNumber)){
+          say('Za računicu mi treba količina i naziv ili šifra za svaku stavku. Na primer: 200 ikona i 50 stonih.');return true;
+        }
+        return false;
+      }
+      if(lines.length===1&&!lines[0].hasNumber && lines[0].explicit && lastQuote.length){
+        const newLine=lines[0];
+        const matches=lastQuote.filter(l=>l.group===newLine.group||(l.group<2&&newLine.group<2)||(l.group>=4&&newLine.group>=4));
+        const target=matches.length===1?matches[0]:lastQuote.length===1?lastQuote[0]:null;
+        if(!target)return false;
+        const revised=lastQuote.map(l=>l===target?{...newLine,quantity:l.quantity,product:newLine.product||products.find(p=>p.name===l.product?.name&&kind(p)===newLine.group)}:l);
+        showQuote(revised,mode||'both');return true;
+      }
+      if(!lines.some(l=>l.hasNumber))return false;
+      if(lines.some(l=>!Number.isSafeInteger(l.quantity)||l.quantity<1||l.quantity>100000)){
+        say('Napišite jednu količinu od 1 do 100.000 komada uz svaki model.');return true;
+      }
+      if(lines.length===1 && lastQuote.length && /\b(?:ipak|neka bude|promeni|izmeni)\b/.test(text)){
+        const line=lines[0];
+        const matches=lastQuote.filter(v=>v.group===line.group&&(!line.product||line.product.id===v.product?.id));
+        if(matches.length===1){showQuote(lastQuote.map(v=>v===matches[0]?{...v,quantity:line.quantity}:v),mode||'both');return true}
+      }
+      const modes=new Set(lines.map(l=>l.mode).filter(Boolean));
+      const mixed=modes.has('printed')&&modes.has('plain');
+      if(mixed && lines.some(l=>!l.mode)){say('Na kojim stavkama želite logo? Uz svaku količinu napišite „sa štampom“ ili „bez štampe“.');return true}
+      showQuote(adding?[...lastQuote,...lines]:lines,mixed?'mixed':mode||'both');return true;
+    }
     function reply(raw){
+      thread.querySelector('.welcome-actions')?.remove();
       let t=norm(raw).trim();
       const was=pending;pending=null;
+      if(/vec[aeui] (?:kolicin|tiraz|narudz)|velik[aui] (?:kolicin|tiraz)|na veliko/.test(t) && !/\d/.test(t)){
+        say('Za ponudu za veću količinu javite nam modele i koliko vam komada treba.');team();return;
+      }
+      if(lastQuote.length && !/\d/.test(t)){
+        if(/jeftin|povoljn|usteda|ustedim/.test(t)){cheaperQuote(lastQuote);return}
+        if(/lager|stanj|zalih|dostup|ima li (?:ih |ih toliko |toliko)|imate li toliko/.test(t)){quoteAction('stock',lastQuote);return}
+        if(!/svi|sve model|ceo katalog/.test(t) && /kako izgleda|pogledaj modele|te modele|ove modele|slik[aeu]|pokazi (?:mi )?(?:modele|ih)/.test(t)){quoteAction('models',lastQuote);return}
+        if(/korp|posalj.*upit|poslat.*upit|naruc|poruc|prenesi/.test(t)){quoteAction('cart',lastQuote);return}
+      }
+      if(/prazni|crkven|katalog|reklamn|minimum|minimal|kontakt|lager|stanj|dostup|korpu/.test(t))lastQuote=[];
       if(/prazni|crkven|crveno slovo/.test(t)){
         const code=t.match(/\b400\s?\d{3}\b/)?.[0].replace(/\s/g,'');
         const category=types.findIndex(x=>x[2].test(t));
@@ -132,6 +354,8 @@
       if(/minimum|minimal|najmanj|mesam|mesaj|mesat|pomes|kombin|razlicit.*model|istih|isti model|istog model|manje od 50/.test(t)){say(minimum);return}
       if(/posaljem upit|poslati upit|kako.*(?:naruc|poruc|ponud)|korpa|korpu/.test(t)){say('Na stranici modela izaberite količinu i kliknite na „Dodaj u korpu“. Iz korpe izaberite „Zatražite ponudu“ i unesite podatke za kontakt.');link('Otvorite katalog',catalog);return}
       if(/kontakt|dostav|rok|boja|boje|rabat|popust|radno vreme|fajl|pdv|priprem|placanj/.test(t)){fallback();return}
+      if(tryQuote(t,was))return;
+      lastQuote=[];
       const code=t.match(/\b400\s?\d{3}\b/);
       let p=code?products.find(v=>v.sku===code[0].replace(/\s/g,'')):null;
       if(code&&!p){fallback();return}
@@ -162,15 +386,29 @@
       if(p){selected=p;group=kind(p)}else if(group<0)group=was?.group??-1;
       result(intent,p,group,count);
     }
-    say(current?'Dobar dan! Pitajte za cenu, štampu logotipa ili stanje za model '+current.name+'.':'Dobar dan! Da li tražite kalendare za 2027. ili reklamni materijal? Ovde možete pitati i za cenu štampe logotipa.');questions();
+    say('Dobar dan! Za brzu računicu napišite količinu i modele, na primer „200 ikona i 50 stonih“.');
+    const welcome=choices([['Katalog kalendara','Gde mogu da vidim sve modele?'],['Štampa logotipa','Koliko košta samo štampa logotipa?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
+    welcome.classList.add('welcome-actions');
     let opener=launch;
     function openGuide(event){opener=event.currentTarget;dialog.showModal();$('header button').focus()}
     launch.onclick=openGuide;
     if(barLaunch)barLaunch.onclick=openGuide;
     if(inlineLaunch)inlineLaunch.onclick=openGuide;
     $('header button').onclick=()=>dialog.close();dialog.onclose=()=>opener.focus();
-    $('.quick').onclick=questions;$('.contact').onclick=()=>{say('Kako da vas kontaktiram?',true);team()};
-    input.oninput=()=>$('form button').disabled=!input.value.trim();
-    $('form').onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;say(/p\W*d\W*v/i.test(norm(text))?'Pitanje za naš tim':text,true);input.value='';$('form button').disabled=true;reply(text)};
+    $('.quick').onclick=()=>{welcome.remove();questions()};$('.contact').onclick=()=>{say('Kako da vas kontaktiram?',true);team()};
+    function sendMessage(){
+      const message=input.value.trim();
+      if(!message)return;
+      say(/p\W*d\W*v/i.test(norm(message))?'Pitanje za naš tim':message,true);
+      reply(message);
+      input.value='';
+    }
+    $('.composer button').addEventListener('click',sendMessage);
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){
+        event.preventDefault();
+        sendMessage();
+      }
+    });
   }
 })();
