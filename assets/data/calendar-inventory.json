@@ -7,10 +7,11 @@
     "orderMode": "confirmation",
     "currency": "EUR",
     "priceBasis": "bez PDV-a",
-    "priceListVersion": "Cenovnik kalendara 2027 (EUR bez PDV-a 20 %, plativo u dinarima; dostava besplatna od 100,00 EUR sa PDV-om (11.800 RSD po kursu 118); uštampavanje nije u cenovniku)",
+    "priceListVersion": "Cenovnik kalendara 2027 (EUR bez PDV-a 20 %, plativo u dinarima; dostava besplatna za vrednost robe preko 12.000 RSD sa PDV-om; štampa logotipa gratis od ukupno 50 komada)",
     "stockUpdatedAt": "2026-11-18",
     "freeShipping": {
-      "thresholdGrossCents": 10000,
+      "thresholdRsd": 12000,
+      "rsdPerEur": 118,
       "vatPercent": 20
     }
   },
