@@ -653,7 +653,7 @@
       total.appendChild(el("b", null, money(view.totalPara)));
       foot.appendChild(total);
       updateShippingMeter(foot, data, view);
-      foot.appendChild(el("p", "cart-drawer__note", "Cene " + inv.priceBasis(data) + ". Štampa logotipa je gratis od 50 komada ukupno. Bez online plaćanja — porudžbinu šaljete iz korpe. " + inv.confirmNote));
+      foot.appendChild(el("p", "cart-drawer__note", "Cene " + inv.priceBasis(data) + ". Uštampavanje na upit. Bez online plaćanja — porudžbinu šaljete iz korpe. " + inv.confirmNote));
 
       var view_ = el("a", "btn btn--block", "Pogledajte korpu");
       view_.href = rootUrl + "korpa/index.html";
@@ -712,7 +712,7 @@
       priceRow.appendChild(unit);
       box.appendChild(priceRow);
       /* the list price never includes the imprint — said right beside the price, above the purchase controls */
-      box.appendChild(el("p", "kal-buy__note", "Štampa logotipa je gratis za najmanje 50 komada ukupno. Možete kombinovati modele."));
+      box.appendChild(el("p", "kal-buy__note", "Uštampavanje na upit. Možete kombinovati modele."));
       box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
       /* the confirmation sentence is shown once per page — in the availability panel above (calendar-inventory.js) */
 
@@ -1105,7 +1105,7 @@
       summaryEl.appendChild(r1);
       var basis = inv.priceBasis(data);
       /* only the net amount of goods (owner decision 2026-09-26); imprint and delivery are said to be outside it */
-      [["Štampa logotipa", "gratis od 50 komada ukupno", "cart-summary__row cart-summary__row--muted"],
+      [["Uštampavanje", "Na upit", "cart-summary__row cart-summary__row--muted"],
        ["Iznos robe " + basis, money(view.totalPara), "cart-summary__row cart-summary__row--total"]].forEach(function (t) {
         var r = el("p", t[2]);
         r.appendChild(el("span", null, t[0]));
@@ -1116,7 +1116,7 @@
       updateShippingMeter(summaryEl, data, view);
       summaryEl.appendChild(el("p", "cart-summary__note",
         "Cene su iz Cenovnika kalendara 2027: u evrima, " + basis + " (PDV 20 %), plative u dinarima — iznos u dinarima i PDV obračunavaju se na računu. " +
-        "Štampa logotipa je gratis od 50 komada ukupno. " + shippingNote(data) + " Iznos nije račun."));
+        "Uštampavanje na upit. " + shippingNote(data) + " Iznos nije račun."));
       var pay = el("p", "cart-summary__pay");
       pay.appendChild(el("b", null, "Bez online plaćanja. "));
       pay.appendChild(document.createTextNode(inv.confirmNote));
@@ -1201,7 +1201,7 @@
     out = out.concat(orderLines(view));
     out.push("");
     out.push("Ukupno komada: " + view.units);
-    out.push("Iznos robe " + inv.priceBasis(lastData) + ": " + money(view.totalPara) + " (plativo u dinarima; štampa logotipa gratis od 50 komada, dostava prema uslovima)");
+    out.push("Iznos robe " + inv.priceBasis(lastData) + ": " + money(view.totalPara) + " (plativo u dinarima; uštampavanje na upit, dostava prema uslovima)");
     out.push("Uštampavanje logotipa: " + fieldValue("Uštampavanje"));
     out.push("Preuzimanje: " + (fieldValue("Način preuzimanja") || "nije navedeno"));
     if (isDelivery()) {
@@ -1221,7 +1221,7 @@
     set("Iznos robe bez PDV-a", money(view.totalPara));
     set("Broj komada", String(view.units));
     set("Valuta", inv.currency(lastData));
-    set("Osnova cene", "Cenovnik kalendara 2027 — " + inv.currency(lastData) + ", " + inv.priceBasis(lastData) + " (PDV 20 %), plativo u dinarima; štampa logotipa gratis od 50 komada, dostava prema uslovima");
+    set("Osnova cene", "Cenovnik kalendara 2027 — " + inv.currency(lastData) + ", " + inv.priceBasis(lastData) + " (PDV 20 %), plativo u dinarima; uštampavanje na upit, dostava prema uslovima");
     set("_subject", "Nova porudžbina " + ref + " — Kalendari 2027");
   }
 

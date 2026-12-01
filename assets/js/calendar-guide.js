@@ -41,8 +41,9 @@
     const norm = s => s.toLowerCase().replace(/[а-яђјљњћџ]/g,c=>latin[letters.indexOf(c)]||c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj');
     const money = n => new Intl.NumberFormat('sr-Latn-RS',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n)+' din.';
     const shipping = 'Dostava je besplatna za porudžbine preko 12.000 dinara.';
-    const minimum = 'Štampa logotipa je gratis za ukupno najmanje 50 kalendara. Možete kombinovati različite modele, recimo 30 komada jednog i 20 drugog.';
-    const faq = ['Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Koliko košta samo štampa logotipa?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
+    const printInquiry = 'Uštampavanje na upit.';
+    const minimum = printInquiry + ' Minimalna količina sa logotipom je 50 kalendara ukupno. Možete kombinovati različite modele, recimo 30 komada jednog i 20 drugog.';
+    const faq = ['Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
     const launch = document.createElement('button');
     launch.type='button';
     launch.className='dg-launch dg-float';
@@ -91,7 +92,7 @@
         say(title(p)+'\n'+(Number.isInteger(p.stock)?'Stanje na dan '+inv.formatDate(data.config.stockUpdatedAt)+' — '+p.stock.toLocaleString('sr-Latn-RS')+' komada.'+(n?(n<=p.stock?' Ima dovoljno za traženu količinu.':' Za traženu količinu kontaktirajte naš tim.'):''):'Za dostupnost ovog modela kontaktirajte naš tim.'));
         if(!Number.isInteger(p.stock)||n>p.stock)team();return;
       }
-      if(intent==='print'){say(minimum);return}
+      if(intent==='print'){say(printInquiry);team();return}
       if(group<0||intent==='stock'){
         if(group<0 && !n && intent!=='stock')say(types.map(([label,price])=>label+' — '+money(price)).join('\n')+'\n'+(intent==='total'?'Po komadu. '+minimum:'Po komadu.'));
         say(intent==='stock'?'Napišite šifru modela koji vas zanima.':'Koja vrsta kalendara vas zanima?');
@@ -167,21 +168,17 @@
     function showQuote(lines,mode){
       lastQuote=lines.map(line=>({...line}));lastMode=mode;pending=null;
       const card=append('div','','quote');
-      let base=0,printedCount=0,totalCount=0;
+      let base=0;
       for(const line of lines){
         const price=types[line.group][1];
         const cost=line.quantity*Math.round(price*100);
         const label=(line.product?line.product.name+' · ':'')+types[line.group][0];
         append('div',line.quantity+' × '+label+'\n'+money(price)+' po komadu · '+money(cost/100),'quote-line',card);
-        base+=cost;totalCount+=line.quantity;
-        if(mode!=='mixed'||line.mode==='printed')printedCount+=line.quantity;
+        base+=cost;
       }
       append('strong','Ukupno za kalendare: '+money(base/100),'',card);
       if(mode!=='plain'){
-        const note=printedCount<50 ? minimum : mode==='mixed'
-          ? 'Štampa logotipa je gratis na '+printedCount+' od '+totalCount+' kalendara.'
-          : 'Štampa logotipa je gratis.';
-        append('div',note,'quote-note',card);
+        append('div',printInquiry,'quote-note',card);
       }
       append('div',shipping,'quote-note',card);
       quoteControls(card);scrollQuote(card);
@@ -268,7 +265,7 @@
     function scrollQuote(card){bottom();if(card.offsetHeight>thread.clientHeight)card.scrollIntoView({block:'start'})}
     function tryQuote(text,previous){
       if(lastQuote.length && !/\d/.test(text) && /(?:samo|sama) (?:cena )?(?:stamp|logo)|koliko (?:je|kosta) (?:sama )?stampa/.test(text)){
-        say(minimum);return true;
+        say(printInquiry);team();return true;
       }
       if(/\b(?:lager|stanj\w*|dostup\w*|zalih\w*|raspol\w*)\b|(?:samo|sama) (?:cena )?stamp|koliko kosta stampa|cena stampe/.test(text))return false;
       if(previous && ['print','stock'].includes(previous.intent) && /^\d+[ .\w]*$/.test(text)&&!/[a-z]/.test(text.replace(/kom(?:ada)?/g,'')))return false;
@@ -316,7 +313,7 @@
     }
     function reply(raw){
       thread.querySelector('.welcome-actions')?.remove();
-      let t=norm(raw).trim();
+      let t=norm(raw).trim().replace(/\bustamp/g,'stamp');
       const was=pending;pending=null;
       if(/dostav|po[sš]tarin|isporuk|transport|kurir/.test(t) && !/rok|kad[a]? (?:stiz|salj)|koliko (?:dana|traje)/.test(t)){
         const amount=t.match(/(?:^|[^\d.,])(\d{1,3}(?:[. ]\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:din(?:ar(?:a)?)?\b|rsd\b)/);
@@ -362,6 +359,7 @@
       }
       if(/katalog|svi modeli|sve modele|sve kalendare|gde.*(?:model|kalendar)|koje kalendare/.test(t)){say('Sva 32 modela su u katalogu kalendara za 2027. Pretraga radi po nazivu i šifri.');link('Pogledajte sve modele',catalog);link('Reklamni materijal · DemoShop','https://demoshop.rs/');return}
       if(/minimum|minimal|najmanj|mesam|mesaj|mesat|pomes|kombin|razlicit.*model|istih|isti model|istog model|manje od 50/.test(t)){say(minimum);return}
+      if(/upit/.test(t) && /stamp|logo/.test(t)){say(printInquiry);team();return}
       if(/posaljem upit|poslati upit|kako.*(?:naruc|poruc|ponud)|korpa|korpu/.test(t)){say('Na stranici modela izaberite količinu i kliknite na „Dodaj u korpu“. Iz korpe izaberite „Zatražite ponudu“ i unesite podatke za kontakt.');link('Otvorite katalog',catalog);return}
       if(/kontakt|dostav|rok|boja|boje|rabat|popust|radno vreme|fajl|pdv|priprem|placanj/.test(t)){fallback();return}
       if(tryQuote(t,was))return;
@@ -397,7 +395,7 @@
       result(intent,p,group,count);
     }
     say('Dobar dan! Za brzu računicu napišite količinu i modele, na primer „200 ikona i 50 stonih“.');
-    const welcome=choices([['Katalog kalendara','Gde mogu da vidim sve modele?'],['Štampa logotipa','Koliko košta samo štampa logotipa?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
+    const welcome=choices([['Katalog kalendara','Gde mogu da vidim sve modele?'],['Štampa logotipa','Kako da pošaljem upit za uštampavanje?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
     welcome.classList.add('welcome-actions');
     let opener=launch;
     function openGuide(event){opener=event.currentTarget;dialog.showModal();$('header button').focus()}
