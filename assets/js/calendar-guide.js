@@ -86,6 +86,10 @@
     function team(){link('Pozovite Demo Group · 066 655 1104','tel:+381666551104');link('Pišite na info@demogroup.rs','mailto:info@demogroup.rs')}
     function fallback(){pending=null;say('Za to pitanje možete se javiti našem timu. Možete izabrati i neko od ponuđenih pitanja.');team();questions()}
     let pending=null;
+    function arrivalNote(product) {
+      const arrival = inv.arrivalText(product);
+      return arrival ? '\n' + arrival : '';
+    }
     function result(intent,p,group,n){
       pending={intent,p,group,n};
       if(intent==='stock' && p){
@@ -100,7 +104,7 @@
         if(intent!=='stock')choices(types.map(([name],i)=>[name,i]),i=>result(intent,null,i,n));return;
       }
       const price=types[group][1];
-      say((p?title(p):types[group][0])+'\n'+money(price)+' po komadu.'+(n?'\nZa '+n+' komada: '+money(Math.round(price*100)*n/100):'')+(intent==='total'?'\n'+minimum:''));
+      say((p?title(p):types[group][0])+'\n'+money(price)+' po komadu.'+(n?'\nZa '+n+' komada: '+money(Math.round(price*100)*n/100):'') + arrivalNote(p) + (intent==='total'?'\n'+minimum:''));
       if(!n)say('Za koliko komada želite računicu?');
       if(n && p===current && box && (intent!=='total'||n>=50)){
         const buy=box.querySelector('.kal-buy__add'),qty=box.querySelector('input[type=number]');
@@ -134,6 +138,7 @@
       if(code)text=text.replace(code,' ');
       let group=formats.findIndex(pattern=>pattern.test(text));
       if(group>=0)text=text.replace(formats[group],' ');
+      if(group>=4)text=text.replace(/\bston\w*\b/g,' ');
       const wall=/\bzidn\w*/.test(text);
       text=text.replace(/\bikon(?:a|e|u|ama|om)\b/g,'ikone')
         .replace(/\bmanastir(?:a|e|ima)?\b/g,'manastiri')
@@ -174,7 +179,7 @@
         const price=types[line.group][1];
         const cost=line.quantity*Math.round(price*100);
         const label=(line.product?line.product.name+' · ':'')+types[line.group][0];
-        append('div',line.quantity+' × '+label+'\n'+money(price)+' po komadu · '+money(cost/100),'quote-line',card);
+        append('div',line.quantity+' × '+label+'\n'+money(price)+' po komadu · '+money(cost/100)+arrivalNote(line.product),'quote-line',card);
         base+=cost;
       }
       append('strong','Ukupno za kalendare: '+money(base/100),'',card);
@@ -182,7 +187,8 @@
         append('div',printInquiry,'quote-note',card);
       }
       append('div',shipping,'quote-note',card);
-      quoteControls(card);scrollQuote(card);
+      quoteControls(card);
+      scrollQuote(card);
     }
     function bulkContact(parent){
       const row=append('div','Treba vam veća količina? ','bulk-contact',parent);
@@ -200,8 +206,19 @@
     function quoteControls(card){
       thread.querySelectorAll('.quote-controls').forEach(node=>node.remove());
       const actions=append('div','','quote-controls',card);
-      const buttons=append('div','','quote-buttons',actions);
       const quoted=lastQuote.slice(), mode=lastMode;
+      const index=quoted.findIndex(line=>line.group>=4 && !line.product);
+      if(index>=0){
+        const line=quoted[index];
+        const series=line.group===4?'stone dvojke':'stone kečeve';
+        append('div','Koji model želite za '+line.quantity+' komada ('+series+')?','quote-line',actions);
+        const models=append('div','','quote-buttons',actions);
+        for(const product of products.filter(p=>kind(p)===line.group)){
+          nextButton(models,product.name,()=>showQuote(
+            quoted.map((item,i)=>i===index?{...item,product}:item),mode));
+        }
+      }
+      const buttons=append('div','','quote-buttons',actions);
       function follow(action){lastQuote=quoted;lastMode=mode;quoteAction(action,quoted)}
       nextButton(buttons,'Pogledaj modele',()=>follow('models'));
       nextButton(buttons,'Proveri stanje',()=>follow('stock'));
@@ -218,7 +235,7 @@
       });
       const savings=lines.reduce((sum,l,i)=>sum+l.quantity*(Math.round(types[l.group][1]*100)-Math.round(types[revised[i].group][1]*100)),0)/100;
       if(!savings){say('Za ovaj izbor nemam povoljniju varijantu istog motiva u cenovniku. Za ponudu prema količini možete se javiti našem timu.');team();return}
-      const changes=revised.flatMap((line,i)=>line===lines[i]?[]:[(line.product?.name||'Kalendar')+' — '+types[line.group][0]+', '+money(types[line.group][1])+' po komadu.']);
+      const changes=revised.flatMap((line,i)=>line===lines[i]?[]:[(line.product?.name||'Kalendar')+' — '+types[line.group][0]+', '+money(types[line.group][1])+' po komadu.'+arrivalNote(line.product)]);
       const base=revised.reduce((s,l)=>s+Math.round(types[l.group][1]*100)*l.quantity,0)/100;
       say(changes.join('\n')+'\nUkupno za kalendare: '+money(base)+'\n'+minimum+'\n'+shipping+'\nUšteda na kalendarima: '+money(savings));
       choices([['Koristi povoljniju varijantu',revised]],value=>showQuote(value,lastMode));
@@ -317,6 +334,9 @@
     function reply(raw){
       thread.querySelector('.welcome-actions')?.remove();
       let t=norm(raw).trim().replace(/\bustamp/g,'stamp');
+      // Match the spoken names before parsing quantities or looking up a format.
+      t=t.replace(/\b(?:ston\w*\s+(?:kalendar\w*\s+)?)?(dvoj(?:k(?:a|e|i|u|om|ama)?|aka)|kec(?:a|u|om|ev(?:i|e|a|ima))?)\b/g,
+        (_,series)=>series.startsWith('dvoj')?'stoni ii':'stoni');
       const was=pending;pending=null;
       if(/dostav|po[sš]tarin|isporuk|transport|kurir/.test(t) && !/rok|kad[a]? (?:stiz|salj)|koliko (?:dana|traje)/.test(t)){
         const amount=t.match(/(?:^|[^\d.,])(\d{1,3}(?:[. ]\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:din(?:ar(?:a)?)?\b|rsd\b)/);
@@ -365,7 +385,19 @@
       if(/upit/.test(t) && /stamp|logo/.test(t)){say(printInquiry);team();return}
       if(/posaljem upit|poslati upit|kako.*(?:naruc|poruc|ponud)|korpa|korpu/.test(t)){say('Na stranici modela izaberite količinu i kliknite na „Dodaj u korpu“. Iz korpe izaberite „Zatražite ponudu“ i unesite podatke za kontakt.');link('Otvorite katalog',catalog);return}
       if(/kontakt|dostav|rok|boja|boje|rabat|popust|radno vreme|fajl|pdv|priprem|placanj/.test(t)){fallback();return}
+      // A model typed after a series quote belongs to that series, including names shared by wall calendars.
+      const openIndex=lastQuote.findIndex(line=>line.group>=4 && !line.product);
+      if(openIndex>=0){
+        const requested=natureName(t).replace(/[.!?]+$/,'').trim();
+        const model=products.find(p=>kind(p)===lastQuote[openIndex].group &&
+          (quoteName(p)===requested || quoteName(p).replace(/ ii$/,'')===requested || p.sku===requested.replace(/\s/g,'')));
+        if(model){
+          showQuote(lastQuote.map((line,i)=>i===openIndex?{...line,product:model}:line),lastMode);
+          return;
+        }
+      }
       if(tryQuote(t,was))return;
+      if(/^stoni(?: ii)?[.!?]?$/.test(t)){result('unit',null,t.includes('ii')?4:5,null);return}
       lastQuote=[];
       const code=t.match(/\b400\s?\d{3}\b/);
       let p=code?products.find(v=>v.sku===code[0].replace(/\s/g,'')):null;
