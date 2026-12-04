@@ -120,6 +120,7 @@
   function statusFor(entry, thr, data) {
     if (!entry) return null;
     if (data && mode(data) === "confirmation") {
+      if (entry.manualStatus === "stize-uskoro" && isDate(entry.arrivalDate)) return "stize-uskoro";
       if (typeof entry.manualStatus === "string" && STATUS[entry.manualStatus] && entry.manualStatus !== "dostupno" && !sellable(data, entry)) {
         return entry.manualStatus;                 /* an explicit non-selling status still shows on a switched-off model */
       }
@@ -157,6 +158,13 @@
       entry.stock > 0 && Math.floor(entry.stock) === entry.stock;
   }
 
+  function arrivalText(entry) {
+    if (!entry || !isDate(entry.arrivalDate)) return "";
+    var quantity = Number.isInteger(entry.arrivalQuantity) && entry.arrivalQuantity > 0
+      ? " — " + entry.arrivalQuantity.toLocaleString("sr-Latn-RS") + " kom." : "";
+    return "Najavljen dolazak " + formatDate(entry.arrivalDate) + quantity;
+  }
+
   function availabilityText(label, key, entry) {
     if ((key === "na-stanju" || key === "mala-kolicina") && hasPositiveStock(entry)) {
       return label + " — " + String(entry.stock).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " kom.";
@@ -184,7 +192,7 @@
   window.dgInventory = {
     load: load, statusFor: statusFor, sellable: sellable, orderable: orderable, stockKnown: stockKnown,
     priceFor: priceFor, formatMoney: formatMoney, formatDate: formatDate, mode: mode, currency: currency, priceBasis: priceBasis,
-    confirmNote: CONFIRM_NOTE,
+    confirmNote: CONFIRM_NOTE, arrivalText: arrivalText,
     isDate: isDate, threshold: threshold, STATUS: STATUS, rootUrl: rootUrl,
     truckSvg: TRUCK,
     /* fresh read for moments that must not trust the page-load snapshot
@@ -211,7 +219,7 @@
     el.className = "avail avail--" + s.mod;
     if (key === "stize-uskoro") {
       el.innerHTML = TRUCK;                      /* fixed trusted markup */
-      el.appendChild(document.createTextNode(s.card));
+      el.appendChild(document.createTextNode(arrivalText(entry) || s.card));
     } else {
       el.textContent = availabilityText(s.card, key, entry);
     }
@@ -240,7 +248,7 @@
     status.className = "kal-avail__status";
     if (key === "stize-uskoro") {
       status.innerHTML = TRUCK;                  /* fixed trusted markup */
-      status.appendChild(document.createTextNode(s.panel));
+      status.appendChild(document.createTextNode(arrivalText(entry) || s.panel));
     } else {
       status.textContent = availabilityText(s.panel, key, entry);
     }
@@ -249,16 +257,6 @@
 
     if (key === "dostupno" || (key === "na-stanju" && mode(data) === "confirmation")) {
       line(el, "kal-avail__note", CONFIRM_NOTE);
-    }
-    if (key === "stize-uskoro" && isDate(entry.arrivalDate)) {
-      var meta = document.createElement("p");
-      meta.className = "kal-avail__meta";
-      meta.appendChild(document.createTextNode("Najavljeni dolazak: "));
-      var b = document.createElement("b");
-      b.textContent = formatDate(entry.arrivalDate);
-      meta.appendChild(b);
-      el.appendChild(meta);
-      line(el, "kal-avail__note", "Nova količina ovog modela je najavljena.");
     }
     if (key === "mala-kolicina") {
       line(el, "kal-avail__note", "Zalihe ovog modela su pri kraju.");

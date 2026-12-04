@@ -89,6 +89,7 @@
     function result(intent,p,group,n){
       pending={intent,p,group,n};
       if(intent==='stock' && p){
+        if(inv.arrivalText(p)){say(title(p)+'\n'+inv.arrivalText(p));return}
         say(title(p)+'\n'+(Number.isInteger(p.stock)?'Stanje na dan '+inv.formatDate(data.config.stockUpdatedAt)+' — '+p.stock.toLocaleString('sr-Latn-RS')+' komada.'+(n?(n<=p.stock?' Ima dovoljno za traženu količinu.':' Za traženu količinu kontaktirajte naš tim.'):''):'Za dostupnost ovog modela kontaktirajte naš tim.'));
         if(!Number.isInteger(p.stock)||n>p.stock)team();return;
       }
@@ -243,7 +244,9 @@
       }else if(action==='stock'){
         inv.reload().then(fresh=>{
           const rows=items.map(({product,quantity})=>{
-            const stock=fresh.products[product.id]?.stock;
+            const entry=fresh.products[product.id];
+            if(inv.arrivalText(entry))return product.name+' · '+sku(product)+' — '+inv.arrivalText(entry);
+            const stock=entry?.stock;
             if(!Number.isInteger(stock))return product.name+' · '+sku(product)+' — stanje na upit za '+quantity+' kom.';
             return product.name+' · '+sku(product)+' — '+stock.toLocaleString('sr-Latn-RS')+' kom. na stanju. '+(stock>=quantity?'Dovoljno za '+quantity+' kom.':'Za željenih '+quantity+' kom. javite se radi provere.');
           });
