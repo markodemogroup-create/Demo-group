@@ -93,7 +93,10 @@
     function result(intent,p,group,n){
       pending={intent,p,group,n};
       if(intent==='stock' && p){
-        if(inv.arrivalText(p)){say(title(p)+'\n'+inv.arrivalText(p));return}
+        if(inv.arrivalText(p)){
+          say(title(p)+'\n'+inv.arrivalText(p)+'\nPrijem još nije potvrđen. Za proveru dostupnosti javite nam se.');
+          team();return;
+        }
         say(title(p)+'\n'+(Number.isInteger(p.stock)?'Stanje na dan '+inv.formatDate(data.config.stockUpdatedAt)+' — '+p.stock.toLocaleString('sr-Latn-RS')+' komada.'+(n?(n<=p.stock?' Ima dovoljno za traženu količinu.':' Za traženu količinu kontaktirajte naš tim.'):''):'Za dostupnost ovog modela kontaktirajte naš tim.'));
         if(!Number.isInteger(p.stock)||n>p.stock)team();return;
       }
@@ -114,8 +117,8 @@
     let lastQuote=[];
     let lastMode="both";
     const formats=[
-      /\b(?:7\s*(?:list\w*|l)|sedmolist\w*|sedam list\w*)\b/,
-      /\b(?:4\s*(?:list\w*|l)|cetvorolist\w*|cetiri list\w*)\b/,
+      /\b(?:7\s*(?:list\w*|l)|sedmolis\w*|sedam list\w*)\b/,
+      /\b(?:4\s*(?:list\w*|l)|cetvorolis\w*|cetiri list\w*)\b/,
       /\btrodel\w*\b/, /\b(?:12\s*(?:list\w*|l)|poslovn\w*)\b/,
       /\b(?:ston\w*\s*(?:ii|2)|polozen\w*)\b/, /\b(?:ston\w*|uspravn\w*)\b/
     ];
@@ -130,7 +133,7 @@
     // Keep the format and series when matching those names against the catalogue.
     const natureName=text=>text.replace(/\b(?:miris\s+)?prirod[aeu]\b/g,'priroda');
     const quoteName=p=>natureName(norm(p.name).replace(/^trodelni kalendar /,''));
-    function quotePart(segment,context){
+    function quotePart(segment,context,forStock=false){
       let text=natureName(segment.replace(/\b2027\b/g,' '));
       const code=text.match(/\b400\s?\d{3}\b/)?.[0];
       const productByCode=code && products.find(p=>p.sku===code.replace(/\s/g,''));
@@ -144,9 +147,9 @@
         .replace(/\bmanastir(?:a|e|ima)?\b/g,'manastiri')
         .replace(/\b(moj[eu]|star[eu]) srbij[eu]\b/g,(_,adj)=>adj.startsWith('moj')?'moja srbija':'stara srbija');
       text=text.replace(/\b(priroda|ikone|moja srbija)\s+2\b/g,'$1 ii');
-      if(group===5 && /\bii\b/.test(text))group=4;
+      if((group===5||group<0) && /\bii\b/.test(text))group=4;
       if(group===4)text=text.replace(/\bii\b/,' ');
-      const matchName=p=>group===4?quoteName(p).replace(/ ii$/,''):quoteName(p);
+      const matchName=p=>group===4 || (forStock && group<0)?quoteName(p).replace(/ ii$/,''):quoteName(p);
       const named=products.filter(p=>new RegExp('\\b'+matchName(p)+'\\b').test(text))
         .sort((a,b)=>matchName(b).length-matchName(a).length);
       const name=named.length?matchName(named[0]):'';
@@ -156,6 +159,12 @@
       if(wall)candidates=candidates.filter(p=>kind(p)<2);
       if(name&&!candidates.length)return null;
       if(productByCode && ((group>=0&&kind(productByCode)!==group)||(name&&matchName(productByCode)!==name)))return null;
+      if(forStock){
+        const amounts=text.match(/\b\d+(?:\.\d{3})*\b/g)||[];
+        const quantity=amounts.length===1?Number(amounts[0].replaceAll('.','')):null;
+        return {hasAmount:amounts.length>0,models:productByCode?[productByCode]:candidates,group,wall,quantity,
+          explicit:!!(name||code||group>=0||wall)};
+      }
       const product=productByCode||candidates.find(p=>p.id===context?.product?.id)
         ||candidates.find(p=>kind(p)===0)||candidates.find(p=>kind(p)===5)||candidates[0];
       if(product)group=kind(product);
@@ -331,6 +340,76 @@
       if(mixed && lines.some(l=>!l.mode)){say('Na kojim stavkama želite logo? Uz svaku količinu napišite „sa štampom“ ili „bez štampe“.');return true}
       showQuote(adding?[...lastQuote,...lines]:lines,mixed?'mixed':mode||'both');return true;
     }
+    // Keep ambiguous formats open for a follow-up instead of assuming a 7-sheet calendar.
+    let stockChoices=[];
+    function answerStock(t,was,options){
+      const asking=/\b(?:lager\w*|stanj\w*|zalih\w*|dostup\w*|raspolag\w*|raspoloz\w*|stig(?:ao|la|lo|le|li|nu\w*)|stiz\w*|(?:je|su) dos(?:ao|la|le|li|lo)|dolaz\w*|nabavk\w*|imate|ima li|jel ima|je l ima|da li ima|koliko ima|^ima|ostalo|preostalo|rasprodat\w*)\b/.test(t);
+      const followUp=was?.intent==='stock' && !/cen[aeu]|kost|kolik[oai] (?:je|su|bi)|stamp|logo|treba|naruc|poruc/.test(t);
+      if(!asking && !followUp)return false;
+      if(asking && /\s+i\s+|[,;]\s*/.test(t)){
+        const parts=t.split(/\s+i\s+|[,;]\s*/).map(s=>quotePart(s,null,true)).filter(v=>v?.explicit);
+        if(parts.length>1){
+          lastQuote=[];
+          if(parts.every(v=>v.models.length===1)){
+            parts.forEach(v=>result('stock',v.models[0],kind(v.models[0]),v.quantity));
+          }else say('Napišite vrstu uz svaki model ili pošaljite šifre, na primer „400 040 i 400 041 na stanju?“');
+          return true;
+        }
+      }
+      const part=quotePart(t,null,true);
+      if(!part){
+        if(!asking)return false;
+        say('Pošaljite naziv i vrstu kalendara ili šifru iz kataloga da proverim stanje.');
+        link('Pogledajte sve modele',catalog);
+        pending={intent:'stock'};
+        return true;
+      }
+      const {group,quantity,models,wall}=part;
+      const specific=part.explicit;
+      // A name plus a new quantity starts a calculation. Sheet counts and SKUs
+      // have already been removed, so “4 lista” still narrows the previous question.
+      if(!asking && specific && part.hasAmount)return false;
+      if(!specific && !quantity && !/\b(?:kalendar\w*|model\w*|ov\w+|ih|ga|toliko|jos|isti|njega|njih|stanj\w*|lager\w*|ima|stig\w*|stiz\w*|dostup\w*)\b/.test(t)){
+        if(!asking)return false;
+        say('Koji kalendar vas zanima? Napišite naziv i vrstu ili šifru modela.');
+        pending={intent:'stock'};return true;
+      }
+      if(!specific && lastQuote.length && !quantity){
+        quoteAction('stock',lastQuote);return true;
+      }
+      if(!specific && !asking && !/^\d+\s*(?:kom\w*)?[.!?]*$/.test(t))return false;
+      let list=models;
+      if(!list.length && (group>=0||wall)){
+        const inGroup=p=>group>=0?kind(p)===group:kind(p)<2;
+        list=options.filter(inGroup);
+        if(!list.length && was?.intent==='stock' && was.p){
+          list=products.filter(p=>inGroup(p) && quoteName(p).replace(/ ii$/,'')===quoteName(was.p).replace(/ ii$/,''));
+        }
+        if(!list.length)list=products.filter(inGroup);
+      }else if(!specific){
+        const context=was?.p||selected;
+        list=options.length?options:context?[context]:[];
+      }else if(options.length && list.length>1){
+        const narrowed=list.filter(p=>options.includes(p));
+        if(narrowed.length)list=narrowed;
+      }
+      lastQuote=[];
+      const count=quantity||(!asking && options.length?was?.n:null);
+      const show=p=>{lastQuote=[];stockChoices=[];selected=p;result('stock',p,kind(p),count)};
+      if(list.length===1)show(list[0]);
+      else{
+        stockChoices=list;
+        pending={intent:'stock',n:count};
+        if(list.length){
+          say('Za koji model da proverim stanje?');
+          choices(list.map(p=>[title(p),p]),show);
+        }else{
+          say('Napišite naziv i vrstu kalendara ili šifru, na primer „Ikone 4 lista“ ili „400 040“.');
+          link('Pogledajte sve modele',catalog);
+        }
+      }
+      return true;
+    }
     function reply(raw){
       thread.querySelector('.welcome-actions')?.remove();
       let t=norm(raw).trim().replace(/\bustamp/g,'stamp');
@@ -352,6 +431,9 @@
       if(/vec[aeui] (?:kolicin|tiraz|narudz)|velik[aui] (?:kolicin|tiraz)|na veliko/.test(t) && !/\d/.test(t)){
         say('Za ponudu za veću količinu javite nam modele i koliko vam komada treba.');team();return;
       }
+      const otherTopic=/sve kalendare|koje kalendare|svi modeli|kako.*poruc|prazni|crkven|crveno slovo|katalog|sve modele|reklamn|promotivn|demo\s*shop|olovk|upaljac|notes|rokovnik|solj|agend|kese|minimal|minimum|popust|kontakt|isporuk|dostav|porudzbin|posiljk|paket|moj upit|radno vreme/.test(t);
+      const previousChoices=stockChoices;stockChoices=[];
+      if(!otherTopic && answerStock(t,was,previousChoices))return;
       if(lastQuote.length && !/\d/.test(t)){
         if(/jeftin|povoljn|usteda|ustedim/.test(t)){cheaperQuote(lastQuote);return}
         if(/lager|stanj|zalih|dostup|ima li (?:ih |ih toliko |toliko)|imate li toliko/.test(t)){quoteAction('stock',lastQuote);return}

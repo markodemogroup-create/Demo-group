@@ -23,3 +23,19 @@
   .action-bar.dg-bar-ready a:last-child{background:var(--crimson);color:#fff;text-align:center}
   .dg-bar-launch:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 }
+
+/* Keep the search field independent of the holiday checkbox and filter count. */
+@media (max-width:640px){
+  .kal-filter .field.kal-filter__search{flex:0 0 100%}
+  .kal-filter .dg-holiday{flex:1 1 0;min-width:0;line-height:1.25;font-size:14px}
+  .kal-filter .dg-holiday input{flex:none;margin:0}
+  .kal-filter__more{order:1}
+  .kal-filter__foot{order:2}
+}
+#izdvajamo .kal-cat-grid--all .card__body small{display:block;line-height:1.45}
+#izdvajamo .calendar-dimensions{display:block}
+@media (max-width:640px){
+  #izdvajamo .kal-cat-grid--all .card__body{padding:12px}
+  #izdvajamo .kal-cat-grid--all .card__body small{font-size:12px;letter-spacing:0}
+  #izdvajamo .kal-cat-grid--all .card__body h3{font-size:18px}
+}
