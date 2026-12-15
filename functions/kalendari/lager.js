@@ -46,11 +46,11 @@ function stockList(data) {
     if (y < 80) newPage();
     heading(name);
     for (const item of items) {
-      const upcoming = item.manualStatus === "stize-uskoro" && item.arrivalDate;
+      const upcoming = item.arrivalDate;
       if (y < (upcoming ? 70 : 55)) { newPage(); heading(name); }
       line(36, y, String(item.sku).replace(/^(\d{3})(\d{3})$/, "$1 $2"));
       line(116, y, item.name);
-      line(348, y, upcoming ? "Najavljen dolazak" : Number.isInteger(item.stock) && item.stock >= 0 ? item.stock.toLocaleString("sr-Latn-RS") : "Na upit");
+      line(348, y, upcoming && !item.stock ? "Najavljen dolazak" : item.manualStatus === "rasprodato" ? "Rasprodato" : Number.isInteger(item.stock) && item.stock >= 0 ? item.stock.toLocaleString("sr-Latn-RS") : "Na upit");
       line(442, y, price(item)); y -= 15;
       if (upcoming) {
         const date = item.arrivalDate.split("-").reverse().join(".") + ".";

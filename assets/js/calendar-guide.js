@@ -87,12 +87,22 @@
     function fallback(){pending=null;say('Za to pitanje možete se javiti našem timu. Možete izabrati i neko od ponuđenih pitanja.');team();questions()}
     let pending=null;
     function arrivalNote(product) {
+      if(product?.manualStatus==='rasprodato')return '\nTrenutno rasprodato.';
       const arrival = inv.arrivalText(product);
+      if(arrival && product.stock>0)return '\nNa stanju: '+product.stock.toLocaleString('sr-Latn-RS')+' kom. · '+arrival;
       return arrival ? '\n' + arrival : '';
     }
     function result(intent,p,group,n){
       pending={intent,p,group,n};
       if(intent==='stock' && p){
+        if(p.manualStatus==='rasprodato'){
+          say(title(p)+'\nTrenutno rasprodato.');
+          link('Pogledajte ostale modele',catalog);return;
+        }
+        if(p.stock>0 && inv.arrivalText(p)){
+          say(title(p)+arrivalNote(p)+(n?(n<=p.stock?'\nIma dovoljno za traženu količinu.':'\nZa veću količinu proverite rok sa nama.'):''));
+          if(n>p.stock)team();return;
+        }
         if(inv.arrivalText(p)){
           say(title(p)+'\n'+inv.arrivalText(p)+'\nPrijem još nije potvrđen. Za proveru dostupnosti javite nam se.');
           team();return;
@@ -222,7 +232,7 @@
         const series=line.group===4?'stone dvojke':'stone kečeve';
         append('div','Koji model želite za '+line.quantity+' komada ('+series+')?','quote-line',actions);
         const models=append('div','','quote-buttons',actions);
-        for(const product of products.filter(p=>kind(p)===line.group)){
+        for(const product of products.filter(p=>p.stock>0 && kind(p)===line.group)){
           nextButton(models,product.name,()=>showQuote(
             quoted.map((item,i)=>i===index?{...item,product}:item),mode));
         }
@@ -237,7 +247,7 @@
       const revised=lines.map(line=>{
         const lower={0:1,4:5}[line.group];
         if(lower===undefined)return line;
-        const alternative=line.product && products.find(p=>kind(p)===lower &&
+        const alternative=line.product && products.find(p=>p.stock>0 && kind(p)===lower &&
           quoteName(p)===quoteName(line.product).replace(/ ii$/,''));
         if(line.product&&!alternative)return line;
         return {...line,group:lower,product:alternative};
@@ -254,7 +264,9 @@
       const missing=lines.find(l=>!l.product);
       if(missing){
         say('Za '+missing.quantity+' komada iz grupe „'+types[missing.group][0]+'“ izaberite model.');
-        choices(products.filter(p=>kind(p)===missing.group).map(p=>[p.name+' · '+sku(p),p]),p=>{
+        const options=products.filter(p=>kind(p)===missing.group && (action!=='cart'||p.manualStatus!=='rasprodato'));
+        if(!options.length){say('Ova grupa je trenutno rasprodata.');link('Pogledajte ostale modele',catalog);return}
+        choices(options.map(p=>[p.name+' · '+sku(p),p]),p=>{
           missing.product=p;lastQuote=lines;quoteAction(action,lines);
         });
         return;
@@ -271,14 +283,19 @@
         inv.reload().then(fresh=>{
           const rows=items.map(({product,quantity})=>{
             const entry=fresh.products[product.id];
-            if(inv.arrivalText(entry))return product.name+' · '+sku(product)+' — '+inv.arrivalText(entry);
+            if(entry?.manualStatus==='rasprodato')return product.name+' · '+sku(product)+' — trenutno rasprodato.';
+            if(inv.arrivalText(entry) && !(entry.stock>0))return product.name+' · '+sku(product)+' — '+inv.arrivalText(entry);
             const stock=entry?.stock;
             if(!Number.isInteger(stock))return product.name+' · '+sku(product)+' — stanje na upit za '+quantity+' kom.';
-            return product.name+' · '+sku(product)+' — '+stock.toLocaleString('sr-Latn-RS')+' kom. na stanju. '+(stock>=quantity?'Dovoljno za '+quantity+' kom.':'Za željenih '+quantity+' kom. javite se radi provere.');
+            return product.name+' · '+sku(product)+' — '+stock.toLocaleString('sr-Latn-RS')+' kom. na stanju. '+(stock>=quantity?'Dovoljno za '+quantity+' kom.':'Za željenih '+quantity +' kom. javite se radi provere.')+(inv.arrivalText(entry)?'\n'+inv.arrivalText(entry):'');
           });
           say('Lager ažuriran '+inv.formatDate(fresh.config.stockUpdatedAt)+'\n'+rows.join('\n'));
         }).catch(()=>{say('Trenutno ne mogu da proverim lager. Dostupnost možete potvrditi sa našim timom.');team()});
       }else{
+        if(items.some(i=>i.product.manualStatus==='rasprodato')){
+          say('Rasprodati modeli ne mogu u korpu. Izaberite druge modele za upit.');
+          link('Pogledajte ostale modele',catalog);return;
+        }
         const transferKey=crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+'-'+Math.random().toString(36).slice(2);
         const target=new URL('korpa/index.html',root);target.searchParams.set('izbor',transferKey);
         say('Prenesite modele i količine iz ove računice. Ako je neki od ovih modela već u korpi, koristiće se količina iz razgovora. Upit šaljete iz korpe.');

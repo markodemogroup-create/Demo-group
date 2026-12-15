@@ -120,6 +120,7 @@
   function statusFor(entry, thr, data) {
     if (!entry) return null;
     if (data && mode(data) === "confirmation") {
+      if (entry.manualStatus === "rasprodato") return "rasprodato";
       if (entry.manualStatus === "stize-uskoro" && isDate(entry.arrivalDate)) return "stize-uskoro";
       if (typeof entry.manualStatus === "string" && STATUS[entry.manualStatus] && entry.manualStatus !== "dostupno" && !sellable(data, entry)) {
         return entry.manualStatus;                 /* an explicit non-selling status still shows on a switched-off model */
@@ -144,7 +145,7 @@
 
   function orderable(data, entry) {
     if (!sellable(data, entry)) return false;
-    if (mode(data) === "confirmation") return true;
+    if (mode(data) === "confirmation") return statusFor(entry, threshold(data), data) !== "rasprodato";
     var key = statusFor(entry, threshold(data), data);
     return key === "na-stanju" || key === "mala-kolicina";
   }
@@ -222,6 +223,7 @@
       el.appendChild(document.createTextNode(arrivalText(entry) || s.card));
     } else {
       el.textContent = availabilityText(s.card, key, entry);
+      if (hasPositiveStock(entry) && arrivalText(entry)) el.appendChild(document.createTextNode(" · " + arrivalText(entry)));
     }
     el.hidden = false;
 
@@ -253,6 +255,7 @@
       status.textContent = availabilityText(s.panel, key, entry);
     }
     el.appendChild(status);
+    if (hasPositiveStock(entry) && arrivalText(entry)) line(el, "kal-avail__note", arrivalText(entry));
     showStockDate(el, data.config && data.config.stockUpdatedAt);
 
     if (key === "dostupno" || (key === "na-stanju" && mode(data) === "confirmation")) {

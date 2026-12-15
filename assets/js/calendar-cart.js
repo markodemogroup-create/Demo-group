@@ -344,7 +344,9 @@
         }
       } else {
         row.available = true;
-        if (key === "stize-uskoro") row.notes.push(inv.arrivalText(entry));
+        if (inv.isDate(entry.arrivalDate)) {
+          row.notes.push((entry.stock > 0 ? "Na stanju: " + entry.stock.toLocaleString("sr-Latn-RS") + " kom. · " : "") + inv.arrivalText(entry));
+        }
         row.pricePara = toPara(inv.priceFor(data, entry));
         var known = inv.stockKnown(data, entry);          /* "stock" mode with a real figure; in "confirmation" mode stock is unknown */
         row.stock = known ? entry.stock : null;

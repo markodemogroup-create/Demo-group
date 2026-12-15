@@ -1,0 +1,54 @@
+.home-hero--v2 .home-hero__scene { grid-template-columns: 35fr 35fr 30fr; gap: clamp(4px, .7vw, 12px); }
+.home-hero__product { text-align:center; color:var(--ink); font:700 clamp(12px, 3.6vw, 16px)/1.35 Manrope, sans-serif; }
+.home-hero__product span, .home-hero__product small { display:block; }
+.home-hero__product span { margin-top:10px; }
+.home-hero__product small { font:400 13px/1.6 Inter, sans-serif; color:var(--muted); }
+.home-hero--v2 .hero__actions { gap:10px; }
+.home-hero--v2 .hero__actions .btn { font-size:15px; padding-inline:18px; }
+@media(min-width:1081px){
+ .home-hero--v2 .hero__inner { grid-template-columns:minmax(0,44fr) minmax(0,56fr); }
+ .home-hero--v2 h1 { font-size:clamp(38px,3.58vw,49px); }
+}
+#izdvajamo { scroll-margin-top:90px; padding-block:clamp(26px,4vw,54px); }
+.dg-pick-head, .dg-pick__meta, .dg-pick-tabs, #izdvajamo .section-foot {display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.dg-pick-head {justify-content:space-between; gap:16px; margin-bottom:24px;}
+.dg-pick-head h2 {margin:8px 0 0;}
+.dg-pick-tabs[hidden], .dg-pick[hidden] {display:none;}
+.dg-pick-tabs button {background:white; color:var(--ink); border:1px solid var(--line-2); font:700 14px Manrope,sans-serif; min-height:44px; padding:9px 18px; border-radius:24px; cursor:pointer;}
+.dg-pick-tabs button[aria-pressed="true"] {background:var(--ink); color:white; border-color:var(--ink);}
+.dg-picks {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px;}
+.dg-pick {display:flex; flex-direction:column; background:white; border:1px solid var(--line); border-radius:16px; padding:22px; color:var(--ink); text-decoration:none;}
+.dg-pick:hover, .dg-pick:focus-visible {border-color:var(--crimson); box-shadow:0 6px 20px rgba(34,18,18,.06);}
+.dg-pick img {display:block; width:100%; height:clamp(214px,22vw,290px); object-fit:contain;}
+.dg-pick__meta {margin:16px 0 10px; justify-content:space-between; color:var(--muted); font-size:13px;}
+.dg-pick__meta span:first-child {background:var(--crimson-tint); color:var(--crimson-dk); border-radius:7px; padding:4px 9px; font-weight:600;}
+.dg-pick h3 {font-size:clamp(20px,2vw,25px); margin:0 0 6px; letter-spacing:-.035em;}
+.dg-pick .avail {padding:0; margin:0 0 12px; border:none; font-size:14px; letter-spacing:0;}
+.dg-pick .avail::before {display:none;}
+.dg-pick .card-price {display:block; font-size:20px; margin: auto 0 4px; width:100%; padding-top:12px; border-top:1px solid var(--line);}
+.dg-pick .card-price::after {content:" po komadu";font:400 13px Inter,sans-serif;color:var(--muted);}
+.dg-pick .card-price + .dg-pick__detail::before {content:"Bez PDV-a · ";}
+.dg-pick__detail {color:var(--muted);font-size:13px;}
+#izdvajamo .section-foot {justify-content:center; margin-top:26px; gap:12px;}
+@media(max-width:880px){.dg-picks{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){
+ .home-hero--v2 .hero__actions .btn {width:100%; min-height:44px; padding:10px 8px; font-size:14px;}
+ .home-hero--v2 .hero__actions .home-hero__secondary {border:0; color:var(--crimson); padding:6px; text-decoration:underline;}
+ .home-hero--v2 .hero__actions {gap:0;}
+ .home-hero__product small {font-size:12px;}
+ .dg-picks {gap:8px;}
+ .dg-pick {padding:10px; border-radius:11px;}
+ .dg-pick img {height:46vw;}
+ .dg-pick-head {margin-bottom:16px;}
+ .dg-pick-tabs button {font-size:13px; padding:9px 14px;}
+ .dg-pick__meta {font-size:11px; gap:3px; margin:10px 0;}
+ .dg-pick__meta span:first-child {padding:3px 5px;}
+ .dg-pick h3 {font-size:clamp(16px,4.9vw,20px);}
+ .dg-pick .avail {font-size:12px;}
+ .dg-pick .card-price {font-size:16px;}
+ .dg-pick .card-price::after,.dg-pick__detail {font-size:11px;}
+}
+@media(max-width:365px){.dg-pick__meta{font-size:10px}.dg-pick .card-price::after{display:block}.dg-pick .avail{font-size:11px}}
+.home-hero--v2 h1 em { display:block; color:var(--crimson); background:none; -webkit-text-fill-color:currentColor; }
+.home-hero--v2 .btn--accent, #izdvajamo .btn--accent { background:var(--crimson); }
+.home-hero--v2 .btn--accent:hover, #izdvajamo .btn--accent:hover { background:var(--crimson-dk); }
