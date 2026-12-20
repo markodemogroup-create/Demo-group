@@ -328,7 +328,7 @@
     if(row.printed===row.quantity)return printed;
     return row.printed+" × "+printed+" + "+(row.quantity-row.printed)+" × "+plain;
   }
-  function subtotal(row){return row.pendingMinimum?"—":inv.formatPara(row.subtotalPara);}
+  function subtotal(row){return row.stockWarning || row.pendingMinimum?"—":inv.formatPara(row.subtotalPara);}
   function totalOf(view){return view.short || view.blocked?"—":inv.formatPara(view.totalPara);}
   function deliveryText(v){
     return v.totalPara>1200000?"Dostava je besplatna.":"Dostava je besplatna preko 12.000 dinara. Do tog iznosa trošak navodimo u ponudi.";
@@ -775,9 +775,8 @@
                   komad(entry.stock) + ", u korpu možete dodati najviše toliko. Za veći tiraž:", asked);
             } else {
               requested = null;
-              var warning = stockWarning(entry,v);
-              if (warning) say(warning, v);
-              else msg.hidden = true;
+              if (known) msg.hidden = true;
+              else syncAction();
             }
           },
           onInvalid: function (text) { say(text); }
@@ -788,12 +787,62 @@
         add.type = "button";
         add.innerHTML = 'Dodaj u korpu <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
         row.appendChild(add);
+        var ask = el("a", "btn btn--lg kal-buy__add kal-buy__link dg-ask-stock");
+        ask.href = "#upit";
+        ask.hidden = true;
+        row.appendChild(ask);
         box.appendChild(row);
+        var info = el("p", "dg-add-info");
+        info.id = "dg-add-info";
+        box.appendChild(info);
+        msg.id = "dg-add-warning";
         box.appendChild(msg);
-
+        qty.input.setAttribute("aria-describedby", info.id + " " + msg.id);
         var done = el("p", "kal-buy__done");
         done.hidden = true;
         box.appendChild(done);
+
+        function syncAction() {
+          var line = lineFor(readCart(), id);
+          var already = line ? line.quantity : 0;
+          var v = Number(qty.input.value);
+          var valid = Number.isInteger(v) && v >= 1 && v <= maxQty;
+          var total = already + v;
+          var over = !known && valid && !!stockWarning(entry, total);
+          info.textContent = already && valid
+            ? "U korpi već imate " + already + " kom. Sa još " + v + " kom. ukupno je " + total + " kom."
+            : "Uneta količina se dodaje na postojeću količinu u korpi.";
+          add.hidden = over;
+          ask.hidden = !over;
+          msg.classList.toggle("dg-add-warning", over);
+          if (over) {
+            ask.textContent = "Pošaljite upit za " + total + " kom.";
+            var left = entry.stock - already;
+            say("Na stanju je " + entry.stock + " kom. " + (left > 0 ? (already ? "Možete dodati još " + left + " kom." : "Smanjite količinu ili pošaljite upit.") : "Za veću količinu pošaljite upit."));
+          } else if (!known && valid) {
+            msg.hidden = true;
+            msg.textContent = "";
+          }
+          return over ? total : 0;
+        }
+        ask.addEventListener("click", function (event) {
+          var wanted = syncAction();
+          var field = document.querySelector('#upit input[name="Količina ili tiraž"]');
+          if (!wanted || !field) { event.preventDefault(); return; }
+          if (!field.value || field.value === field.dataset.kalAutoQuantity) {
+            field.value = field.dataset.kalAutoQuantity = String(wanted);
+          } else if (field.value !== String(wanted)) {
+            event.preventDefault();
+            field.focus();
+            field.select();
+            field.scrollIntoView({block:"center"});
+          }
+        });
+        qty.input.addEventListener("input", syncAction);
+        window.addEventListener("dg:cart-change", syncAction);
+        window.addEventListener("storage", function (e) { if (e.key === KEY || !e.key) syncAction(); });
+        window.addEventListener("pageshow", syncAction);
+        syncAction();
 
         add.addEventListener("click", function () {
           var want = parseInt(qty.input.value, 10);
@@ -803,7 +852,7 @@
           var already = line ? line.quantity : 0;
           var excess=stockWarning(entry,already+want);
           if(!known && excess){
-            say((already ? "U korpi već imate " + already + " kom. " : "") + excess, already+want);
+            syncAction();
             return;
           }
           var total = Math.min(already + want, maxQty);
@@ -818,7 +867,8 @@
           }
           var wanted = known ? ((already + want > entry.stock) ? already + want : ((requested && requested > total) ? requested : null)) : null;
           setQuantity(id,total,{pricePara:inv.cartPricePara(id,entry),wanted:wanted,addPrint:ink?ink.checked:undefined,previousQty:already});   /* same product merges, never duplicates */
-          msg.hidden = true;
+          if (known) msg.hidden = true;
+          else { qty.set(1); syncAction(); }
           done.hidden = true;
           document.dispatchEvent(new Event("dg:cart-add"));
           if (!openDrawer(id)) {

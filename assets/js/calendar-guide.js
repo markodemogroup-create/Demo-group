@@ -509,6 +509,10 @@
       }
       if(/akcij/.test(t)&&/traje|do kad|dokle|vazi/.test(t)){say(printInquiry+' '+minimum);return}
 
+      const approval="Čim nam pošaljete podatke za štampu, sliku ili logotip, šaljemo vam prikaz proizvoda na odobrenje. Štampamo tek kada odobrite izgled.";
+      if(/\b(?:prikaz(?:a|u|om)?|vizual|maket[au]|predlog izgleda|probni otisak)\b|kada?.*vid(?:im|eti).*izgled/.test(t) && !/do (?:ponedeljka|utorka|srede|cetvrtka|petka|subote|nedelje)/.test(t)){
+        say(approval);return;
+      }
       const priceQuery=t.replace(/\b(?:akcijsk\w*|na akciji)\b/g,' ').replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
       const pricePart=quotePart(priceQuery,was?.group>=0?{product:was.p,group:was.group}:current?{product:current,group:kind(current)}:null);
       const qty=pricePart?.quantity;
@@ -569,8 +573,7 @@
       if(/\b(?:placa|plati|uplat|avans|predracun|pouzec|kartic|placen)|kako.*plat\b|kad.*javlja/.test(t)){
         say('Na sajtu nema online plaćanja. Javićemo vam se najkasnije sledećeg radnog dana nakon porudžbine. Tada dogovaramo način plaćanja i potvrđujemo količinu, rok i konačan iznos.');return;
       }
-      const approval="Napišite nam šta želite da piše na proizvodu ili pošaljite fotografiju ili logotip. Mi pripremamo prikaz i šaljemo vam ga na odobrenje. Izradu počinjemo tek kada odobrite izgled.";
-      const leadTime="Rok brendiranja zavisi od proizvoda, vrste štampe i toga da li imate gotovu pripremu. Napišite nam šta želite da piše na proizvodu ili pošaljite fotografiju ili logotip. Mi pripremamo prikaz i šaljemo vam ga na odobrenje. Izradu počinjemo tek kada odobrite izgled.";
+      const leadTime="Rok brendiranja zavisi od proizvoda, vrste štampe i toga da li imate gotovu pripremu. "+approval;
       const services=[
         [/fascikl|fascikal/,'Fascikle','fascikle','tiraž, format, papir i doradu'],
         [/flajer|letak|letk|letac/,'Flajeri i letci','flajeri','tiraž, format, papir i broj strana za štampu'],
@@ -623,6 +626,13 @@
         bottom();return;
       }
       if(/brendir/.test(t)&&!/kalendar|ikon|srbija/.test(t)){say(leadTime);return}
+      if(/\b(?:do (?:ponedeljka|utorka|srede|cetvrtka|petka|subote|nedelje|sutra|prekosutra|vikenda|kraja nedelje)|za (?:sutra|prekosutra|petak|vikend))\b/.test(t)){
+        if(/prikaz|predlog izgleda/.test(t)){say(approval);return}
+        const timing=/bez (?:stamp|logo)|blanko/.test(t)
+          ?'Rok isporuke kalendara bez štampe je jedan radni dan.'
+          :'Izrada kalendara sa logotipom traje 3–4 dana od odobrenja prikaza.';
+        say(timing+' Porudžbine za kalendare primamo do 20. januara 2027. Pošaljite nam model, količinu i mesto isporuke da proverimo da li možemo da ispoštujemo željeni rok.');team();return;
+      }
       const simpleWords=t.replace(/[?.!,]/g,' ').trim().split(/\s+/);
       const shortQuestion=simpleWords.every(w=>/^(?:za|sa|bez|koliko|kosta|je|mi|treba|cena|kalendara?|jedan|stamp\w*|kom\w*|logo\w*|\d+)$/.test(w));
       if(!lastQuote.length && context && !/\b(?:7|4|12)\s*list|sedmol|stoni|trodel|poslovn|\b400\s?\d{3}/.test(t)
@@ -643,7 +653,7 @@
       if(/do kad|poslednj.*rok/.test(t)){say('Kalendare za 2027. možete poručiti do 20. januara 2027.');return}
       if(/ponud/.test(t)&&/kada|kad |brzo|rok|koliko|salje/.test(t)){say('Pošaljite proizvod, količinu, rok i logotip za štampu. Ponudu šaljemo najkasnije sledećeg radnog dana po prijemu svih podataka.');return}
       if(/rok\b|isporuk.*bez (?:stamp|logo)|koliko.*(?:traje|dana)|kad.*(?:stiz|gotov|salje|isporuk)|vreme izrade/.test(t)){
-        say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?leadTime:'Izrada kalendara sa logotipom traje 3–4 dana. Za robu bez štampe rok isporuke je jedan radni dan.');return
+        say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?leadTime:'Izrada kalendara sa logotipom traje 3–4 dana od odobrenja prikaza. Za robu bez štampe rok isporuke je jedan radni dan.');return
       }
       if(/priprem|fajl/.test(t)){say(approval);team();return}
       if(!lastQuote.length&&!/\d/.test(t)&&/^(?:koliko (?:je|kosta) |cena )?(?:kalendar[a]? )?(?:sa|bez) (?:stamp\w*|logo\w*)[.?! ]*$/.test(t)){
