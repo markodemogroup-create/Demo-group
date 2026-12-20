@@ -29,12 +29,15 @@
     const products = Object.entries(data.products).map(([id,p]) => ({...p,id}));
     const current = products.find(p => p.id === box?.dataset.productId);
     let selected = current;
+    const rates=inv.rates;
+    const plainPrices=[rates.wall7,rates.wall4,rates.three,rates.business12,rates.desk2,rates.desk1];
     const types = [
       ['Zidni, 7 listova',114, /7\s*(?:l|list)|sedmol|sedam list/],
       ['Zidni, 4 lista',80, /4\s*(?:l|list)|cetvorol|cetiri list/],
       ['Trodelni',135,/trodel/], ['Poslovni, 12 listova',114,/12\s*list|poslovn/],
       ['Stoni II',111,/stoni\s*(?:ii|2)\b/], ['Stoni',90.4,/ston/]
     ];
+    types.forEach((row,i)=>row[1]=plainPrices[i]/100);
     const kind = p => p.id.endsWith('-7-lista')?0:p.id.endsWith('-4-lista')?1:p.id.endsWith('-trodelni')?2:p.id.endsWith('-12-lista')?3:p.id.endsWith('-stoni-2')?4:5;
     const latin = 'a b v g d dj e z z i j k l lj m n nj o p r s t c u f h c c dz s'.split(' ');
     const letters = 'абвгдђежзијклљмнњопрстћуфхцчџш';
@@ -127,7 +130,7 @@
     const formats=[
       /\b(?:7\s*(?:list\w*|l)|sedmolis\w*|sedam list\w*)\b/,
       /\b(?:4\s*(?:list\w*|l)|cetvorolis\w*|cetiri list\w*)\b/,
-      /\btrodel\w*\b/, /\b(?:12\s*(?:list\w*|l)|poslovn\w*)\b/,
+      /\btrodel\w*\b/, /\b(?:(?:poslovn\w*\s+)?12\s*(?:list\w*|l)|poslovn\w*)\b/,
       /\b(?:ston\w*\s*(?:ii|2)|polozen\w*)\b/, /\b(?:ston\w*|uspravn\w*)\b/
     ];
     function printMode(text){
@@ -468,16 +471,53 @@
       // Match the spoken names before parsing quantities or looking up a format.
       t=t.replace(/\b(?:ston\w*\s+(?:kalendar\w*\s+)?)?(dvoj(?:k(?:a|e|i|u|om|ama)?|aka)|kec(?:a|u|om|ev(?:i|e|a|ima))?)\b/g,
         (_,series)=>series.startsWith('dvoj')?'stoni ii':'stoni');
+      t=t.replace(/\bston\w*\s+(?:kalendar\w*\s+)?(?:1|i)(?=\s*(?:bez|sa|[?.!]|$))/g,'stoni');
       const was=pending;pending=null;
       const context=was?.p||selected||current;
-      if(/\bp\W*d\W*v\b|konacn\w* (?:cen|iznos)/.test(t)){
-        say('Za potvrdu konačnog iznosa pošaljite nam model, količinu i podatak da li želite štampu logotipa.');team();return;
+      const finalNote='Konačan iznos sa dostavom i rok potvrđujemo najkasnije sledećeg radnog dana nakon prijema upita ili porudžbine.';
+      const asksTotal=/\bp\W*d\W*v\b|\bkonac\w*|\b(?:iznos|racun)\b|\bkoliko (?:je )?(?:to )?ukupno\b/.test(t);
+      const priceQuery=t.replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
+      const pricePart=quotePart(priceQuery,current?{product:current,group:kind(current)}:null);
+      const qty=pricePart?.quantity;
+      const priceGroup=pricePart?.group;
+      const isPlain=printMode(t)==='plain';
+      const priceAsked=/cen[aeu]|kost|koliko|kolik[ai]|ukupno|iznos|izadje/.test(t);
+      if(priceGroup>0 && (isPlain||priceAsked||asksTotal) && !/stanj|lager|dostup|ima li|rok|traje|dana|prazni/.test(t)){
+        const amount=plainPrices[priceGroup];
+        const prod=pricePart.product;
+        const titleText=prod?title(prod):types[priceGroup][0];
+        const detail=qty>1&&qty<=100000?' Za '+qty+' kom. ukupno '+inv.formatPara(qty*amount):'';
+        if(printMode(t)!=='printed'){
+          say(titleText+' bez štampe · '+inv.formatPara(amount)+' po komadu.'+detail);
+        }
+        if(prod&&!inv.orderable(data,prod))say('Za dostupnost ovog modela javite se našem timu.');
+        if(!isPlain)say('Za cenu sa logotipom pošaljite model, količinu i željeni rok.');
+        if(asksTotal)say(finalNote);
+        if(prod)link('Detalji i upit',new URL(prod.url+'#upit',root).href);
+        lastQuote=[];return;
+      }
+      if(asksTotal){
+        const generic=priceQuery.match(/(?:^|\s)(\d{1,6})\s*(?:kom\w*\s+)?kalendar\w*\s*[?.!]*$/);
+        const count=priceGroup===0?qty:generic?Number(generic[1]):0;
+        if(count>0 && count<=100000 && (priceGroup===0 || (generic&&!/stoni|poslovn|trodel|4 list|12 list/.test(t)))){
+          const ink=!isPlain && count>=50;
+          const total=count*(ink?rates.logo7:rates.wall7);
+          const product=pricePart?.product;
+          if(product && (!inv.orderable(data,product)||count>product.stock)){
+            say('Prvo proveravamo dostupnost tražene količine. '+finalNote);return;
+          }
+          say('Za '+count+' kalendara sa 7 listova '+(ink?'sa logotipom':'bez štampe')+' iznos je '+inv.formatPara(total)+(!isPlain&&!ink?' Za štampu logotipa potrebno je ukupno 50 komada.':''));
+        } else if(!/\d/.test(t)&&document.querySelector('.cart-summary__row--total b')){
+          const sum=document.querySelector('.cart-summary__row--total b').textContent;
+          if(sum.includes('din.'))say('Iznos za kalendare u vašoj korpi je '+sum);
+        }
+        say(finalNote+' Za proveru nam pošaljite model, količinu i podatak da li želite štampu logotipa.');return;
       }
       if(/\b(?:placa|plati|uplat|avans|predracun|pouzec|kartic|placen)|kako.*plat\b|kad.*javlja/.test(t)){
         say('Na sajtu nema online plaćanja. Javićemo vam se najkasnije sledećeg radnog dana nakon porudžbine. Tada dogovaramo način plaćanja i potvrđujemo količinu, rok i konačan iznos.');return;
       }
-      const approval="Ako nemate pripremu, uradićemo je za vas. Šaljemo vam prikaz proizvoda i počinjemo izradu tek kada ga odobrite.";
-      const leadTime="Rok brendiranja zavisi od proizvoda, vrste štampe i toga da li imate gotovu pripremu. Ako nemate pripremu, uradićemo je za vas. Šaljemo vam prikaz proizvoda i počinjemo izradu tek kada ga odobrite.";
+      const approval="Napišite nam šta želite da piše na proizvodu ili pošaljite fotografiju ili logotip. Mi pripremamo prikaz i šaljemo vam ga na odobrenje. Izradu počinjemo tek kada odobrite izgled.";
+      const leadTime="Rok brendiranja zavisi od proizvoda, vrste štampe i toga da li imate gotovu pripremu. Napišite nam šta želite da piše na proizvodu ili pošaljite fotografiju ili logotip. Mi pripremamo prikaz i šaljemo vam ga na odobrenje. Izradu počinjemo tek kada odobrite izgled.";
       const services=[
         [/fascikl|fascikal/,'Fascikle','fascikle','tiraž, format, papir i doradu'],
         [/flajer|letak|letk|letac/,'Flajeri i letci','flajeri','tiraž, format, papir i broj strana za štampu'],
@@ -500,7 +540,7 @@
         say(approval);
         link('Zatražite ponudu · '+label,new URL(path+'/#upit',root).href);return;
       }
-      if(/odobri|odobra|prikaz.*stamp|izgled.*stamp|probni otisak/.test(t)){
+      if(/odobr|prikaz(?!i)|izgled.*stamp|probni otisak/.test(t) && !/prikazi/.test(t)){
         say(approval);return;
       }
       const promo=[
@@ -523,7 +563,7 @@
           const button=append('button','Pripremi upit','action');
           button.type='button';button.onclick=()=>{
             button.remove();document.dispatchEvent(new Event('dg:prepare'));say(message);
-            say('Dopišite šifru modela, boju, '+(count?'':'količinu i ')+'željeni rok.'+(plain?'':' Priložite logotip uz poruku.'));
+            say('Dopišite šifru modela, boju, '+(count?'':'količinu i ')+'željeni rok.'+(plain?'':' Pošaljite tekst, sliku ili logotip.'));
             share(message,'Reklamni materijal');
           };
         }
@@ -552,7 +592,7 @@
       if(/rok\b|isporuk.*bez (?:stamp|logo)|koliko.*(?:traje|dana)|kad.*(?:stiz|gotov|salje|isporuk)|vreme izrade/.test(t)){
         say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?leadTime:'Izrada kalendara sa logotipom traje 3–4 dana. Za robu bez štampe rok isporuke je jedan radni dan.');return
       }
-      if(/priprem|fajl/.test(t)){say(approval+' Pošaljite nam željenu količinu i logotip ako ga imate.');team();return}
+      if(/priprem|fajl/.test(t)){say(approval);team();return}
       if(!lastQuote.length&&!/\d/.test(t)&&/^(?:koliko (?:je|kosta) |cena )?(?:kalendar[a]? )?(?:sa|bez) (?:stamp\w*|logo\w*)[.?! ]*$/.test(t)){
         say(printMode(t)==='plain'?'Kalendar sa 7 listova bez štampe košta 114 din. po komadu.':printInquiry+' '+minimum);pending={group:0,intent:'price'};return
       }

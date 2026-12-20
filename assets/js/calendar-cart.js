@@ -17,11 +17,10 @@
       the order summary (merchandise amount; imprint, delivery and final
       conditions confirmed by Demo Group), the order form and the submission.
 
-   Storage: dgCalendarCartV1. Quantities and product IDs only, with the last
-   catalogue price for change detection and optional "seven" quote / printed
-   unit count. The price is recalculated, never read from the transfer URL.
-   Plain catalogue lines use EUR cents. Seven-sheet quotes use whole RSD.
-   Only logo units count towards the shared minimum of 50.
+   Storage: dgCalendarCartV1. Quantities, product IDs, last fixed unit price
+   and the active or paused imprint quantity. Recalculate every amount in
+   integer para, ignoring legacy EUR amounts. Only active imprints count
+   towards the shared minimum of 50.
 
    Consistency rules (independent review 2026-09-24, R1–R3):
    - evaluate() is a pure comparison of the stored cart against CURRENT data; it
@@ -96,11 +95,7 @@
   }
 
   /* money: integer minor units (cents) everywhere, formatted only for display */
-  function toPara(amount) { return Math.round(Number(amount) * 100); }
-  function money(para) { return inv.formatMoney(para / 100); }
-  /* an amount with its basis, e.g. "0,77 EUR bez PDV-a" — no amount is shown without it */
-  function net(para, data) { return money(para) + " bez štampe"; }
-  /* input sanity limit for a quantity field — NOT a stock figure: larger runs go through the inquiry form */
+  function net(para) { return inv.formatPara(para) + " bez štampe"; }
   var QTY_LIMIT = 100000;
   function fmtInt(n) { try { return new Intl.NumberFormat("sr-RS").format(n); } catch (e) { return String(n); } }
   function qtyRangeText(min, max) { return "Unesite ceo broj od " + fmtInt(min) + " do " + fmtInt(max) + "." + (max === QTY_LIMIT ? " Za veći tiraž pošaljite upit." : ""); }
@@ -137,7 +132,7 @@
     return null;
   }
 
-  /* opts: { price: number, wanted: number|null } — wanted = requested quantity above stock (kept), null = clear */
+  /* opts: { pricePara: number, wanted: number|null } — wanted = requested quantity above stock (kept), null = clear */
   function setQuantity(id, qty, opts) {
     opts = opts || {};
     var lines = readCart();
@@ -147,15 +142,18 @@
       lines = lines.filter(function (l) { return l.productId !== id; });
     } else {
       if (!line) { line = { productId: id, quantity: qty }; lines.push(line); }
-      if(line.quote==="seven")line.printed=line.printed===line.quantity?qty:Math.min(qty,line.printed||0);
       if(opts.addPrint!==undefined){
-
-        if(opts.addPrint||line.quote==="seven"){
-          line.quote="seven";line.printed=opts.previousPrinted+(opts.addPrint?qty-opts.previousQty:0);
-        }
+        var active=printedCount(line);
+        line.printed=active+(opts.addPrint?qty-opts.previousQty:0);
+        line.quote="seven";
+        if(opts.addPrint)delete line.pausedPrint;
+      } else if(line.quote==="seven"){
+        var previous=printedCount(line);
+        line.printed=previous===line.quantity?qty:Math.min(qty,previous);
+        if(line.pausedPrint)line.pausedPrint=line.pausedPrint===line.quantity?qty:Math.min(qty,line.pausedPrint);
       }
-      line.quantity = qty;
-      if (typeof opts.price === "number") { line.lastPrice = opts.price; delete line.lastPriceRsd; }
+      line.quantity=qty;
+      if(Number.isSafeInteger(opts.pricePara))line.lastUnitPara=opts.pricePara;
       if ("wanted" in opts) { if (opts.wanted && opts.wanted > qty) line.wanted = opts.wanted; else delete line.wanted; }
     }
     writeCart(lines);
@@ -312,31 +310,35 @@
                          re-ask for confirmation of the newly displayed amount
        out.blocked       a line that cannot be ordered at all
      Nothing is written here; commit(view) persists what was rendered. All money in para. */
-  // Keep catalogue EUR cents separate from seven-sheet quotes in whole dinars.
+  function printedCount(line){
+    if(line.quote!=="seven" || !Number.isSafeInteger(line.printed))return 0;
+    return Math.min(Math.max(0,line.printed),line.quantity);
+  }
+  function pausedCount(line){
+    return !printedCount(line) && Number.isSafeInteger(line.pausedPrint)?Math.max(0,Math.min(line.quantity,line.pausedPrint)):0;
+  }
   function eligible(id,entry,data) {
     return /-7-lista$/.test(id) && entry && entry.stock > 0 && inv.orderable(data,entry);
   }
-  function din(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" din.";}
-  function unitOf(r,data){
-    if(!r.quoted)return money(r.pricePara)+" bez štampe";
-    if(r.printed===r.quantity)return "135 din. sa logotipom";
-    if(!r.printed)return "114 din. bez štampe";
-    return r.printed+" × 135 din. sa logotipom + "+(r.quantity-r.printed)+" × 114 din. bez štampe";
+  function unitOf(row){
+    var plain=net(row.pricePara), printed=inv.formatPara(inv.rates.logo7)+" sa logotipom";
+    if(!row.printed)return plain;
+    if(row.printed===row.quantity)return printed;
+    return row.printed+" × "+printed+" + "+(row.quantity-row.printed)+" × "+plain;
   }
-  function subtotal(r){return r.pendingMinimum?"—":r.quoted?din(r.rsd):money(r.subtotalPara);}
-  function totalOf(v){
-    return [v.rsd?din(v.rsd):"",v.totalPara||!v.rsd?money(v.totalPara):""].filter(Boolean).join(" + ");
-  }
+  function subtotal(row){return row.pendingMinimum?"—":inv.formatPara(row.subtotalPara);}
+  function totalOf(view){return view.short || view.blocked?"—":inv.formatPara(view.totalPara);}
   function deliveryText(v){
-    return v.rsd>12000?"Dostava je besplatna.":"Dostava preko 12.000 dinara je besplatna. Do tog iznosa trošak navodimo u ponudi.";
+    return v.totalPara>1200000?"Dostava je besplatna.":"Dostava je besplatna preko 12.000 dinara. Do tog iznosa trošak navodimo u ponudi.";
   }
   function quoteNote(v){
-    if(v.short)return "Za štampu logotipa potrebno je još "+v.short+" kom. do minimuma od 50. Možete kombinovati motive sa 7 listova ili isključiti štampu.";
-    return (v.printed?"Izrada sa logotipom traje 3–4 dana. ":"")+(v.totalPara?"Iznos u EUR je za ostale artikle bez štampe. ":"")+deliveryText(v);
+    if(v.blocked)return "Proverite dostupnost označenih artikala.";
+    if(v.short)return "Za štampu logotipa potrebno je još "+v.short+" kom. do minimuma od 50. Možete kombinovati motive sa 7 listova.";
+    return (v.printed?"Izrada sa logotipom traje 3–4 dana. ":"")+deliveryText(v);
   }
   function evaluate(data) {
     var lines = readCart();
-    var out = { rows: [], units: 0, rsd: 0, printed: 0, totalPara: 0, blocked: false, changed: false };
+    var out = { rows: [], units: 0, paused: 0, printed: 0, totalPara: 0, blocked: false, changed: false };
     lines.forEach(function (l) {
       var entry = data.products[l.productId];
       var row = { id: l.productId, quantity: l.quantity, wanted: (typeof l.wanted === "number" && l.wanted > l.quantity) ? l.wanted : null,
@@ -345,7 +347,7 @@
 
       if (!entry || !key) {
         row.messages.push("Proizvod više nije u ponudi.");
-      } else if (!inv.sellable(data, entry)) {
+      } else if (!inv.sellable(data, entry) || !inv.cartPricePara(row.id,entry)) {
         row.messages.push("Poručivanje ovog proizvoda trenutno nije dostupno.");
       } else if (!inv.orderable(data, entry)) {
         row.messages.push(inv.pastArrival(entry)?"Javite nam se za proveru dostupnosti.":"Proizvod trenutno nije dostupan.");
@@ -357,7 +359,7 @@
         if (inv.arrivalText(entry)) {
           row.notes.push((entry.stock > 0 ? "Na stanju: " + entry.stock.toLocaleString("sr-Latn-RS") + " kom. · " : "") + inv.arrivalText(entry));
         }
-        row.pricePara = toPara(inv.priceFor(data, entry));
+        row.pricePara = inv.cartPricePara(row.id,entry);
         var known = inv.stockKnown(data, entry);          /* "stock" mode with a real figure; in "confirmation" mode stock is unknown */
         row.stock = known ? entry.stock : null;
         if (known && l.quantity > entry.stock) {
@@ -373,18 +375,18 @@
           row.wanted = null;                                /* nothing is capped when stock is unknown */
         }
         if (row.wanted && entry.url) row.inquiry = { qty: row.wanted, href: rootUrl + entry.url + "?kolicina=" + row.wanted + "#upit" };
-        if (typeof l.lastPrice === "number" && toPara(l.lastPrice) !== row.pricePara) {
-          row.priceChanged = { fromPara: toPara(l.lastPrice), toPara: row.pricePara };
+        if (Number.isSafeInteger(l.lastUnitPara) && l.lastUnitPara !== row.pricePara) {
+          row.priceChanged = { fromPara: l.lastUnitPara, toPara: row.pricePara };
           row.notes.push("Cena je ažurirana: ranije " + net(row.priceChanged.fromPara, data) + ", sada " + net(row.pricePara, data) + " po komadu.");
         }
-        row.subtotalPara = row.pricePara * row.quantity;
-        out.units += row.quantity;
-        row.quoted = eligible(row.id,entry,data) && l.quote === "seven";
-        row.printed = row.quoted && Number.isSafeInteger(l.printed) ? Math.min(row.quantity,Math.max(0,l.printed)) : 0;
-        if (row.quoted) {
-          row.rsd = row.printed*135+(row.quantity-row.printed)*114;
-          out.rsd+=row.rsd;out.printed+=row.printed;
-        } else out.totalPara += row.subtotalPara;
+        out.units+=row.quantity;
+        row.canPrint=eligible(row.id,entry,data);
+        row.printed=row.canPrint?Math.min(row.quantity,printedCount(l)):0;
+        row.paused=row.canPrint?Math.min(row.quantity,pausedCount(l)):0;
+        row.subtotalPara=row.printed*inv.rates.logo7+(row.quantity-row.printed)*row.pricePara;
+        out.totalPara+=row.subtotalPara;
+        out.printed+=row.printed;
+        out.paused+=row.paused;
         if (row.capped || row.priceChanged) out.changed = true;
       }
       if (!row.available) out.blocked = true;
@@ -407,8 +409,8 @@
       if (!r.available) return;
       var line = lineFor(lines, r.id);
       if (!line) return;
-      if (r.capped) { if(r.quoted)line.printed=r.printed; line.quantity = r.quantity; if (r.wanted && r.wanted > r.quantity) line.wanted = r.wanted; else delete line.wanted; }
-      line.lastPrice = r.pricePara / 100;
+      if (r.capped) { if(r.canPrint){line.printed=r.printed;line.pausedPrint=r.paused;} line.quantity = r.quantity; if (r.wanted && r.wanted > r.quantity) line.wanted = r.wanted; else delete line.wanted; }
+      line.lastUnitPara = r.pricePara;
       delete line.lastPriceRsd;
     });
     writeCart(lines);
@@ -476,14 +478,10 @@
   }
 
   /* a line amount with its basis right under the figure */
-  function lineSub(para, data, row) {
-    if(row.quoted)return el("p","cart-line__sub",subtotal(row));
-    var p = el("p", "cart-line__sub", money(para) + " ");
-    p.appendChild(el("small", null, "bez štampe"));
-    return p;
+  function lineSub(row) {
+    return el("p", "cart-line__sub", subtotal(row));
   }
 
-  /* whole calendar image (contain, never cropped) — a link to the product page when the entry has one */
   function drawerThumb(entry) {
     var linked = !!(entry && entry.url);
     var media = el(linked ? "a" : "span", "cart-line__media");
@@ -509,50 +507,27 @@
   }
 
   var drawerData = null;
-  // Inventory prices and merchandise totals are net EUR cents; round VAT on the basket once.
-  function shippingAmounts(data, view) {
-    if(view.rsd)return null;
-    var policy = data.config && data.config.freeShipping;
-    if (!policy || !Number.isSafeInteger(policy.thresholdRsd) || policy.thresholdRsd <= 0 || !Number.isInteger(policy.rsdPerEur) || policy.rsdPerEur <= 0 ||
-        !Number.isInteger(policy.vatPercent) || policy.vatPercent < 0 ||
-        !view.units || view.blocked) return null;
-    var gross = view.totalPara + Math.round(view.totalPara * policy.vatPercent / 100);
-    // First whole euro-cent whose RSD value strictly exceeds the threshold.
-    var target = Math.floor(policy.thresholdRsd * 100 / policy.rsdPerEur) + 1;
-    return { gross: gross, target: target, left: Math.max(0, target - gross) };
-  }
-
   function shippingNote(data) {
     var policy = data.config && data.config.freeShipping;
     return policy ? "Dostava preko 12.000 dinara je besplatna. Do tog iznosa trošak navodimo u ponudi." : "Dostavu potvrđujemo u ponudi.";
   }
 
   function updateShippingMeter(parent, data, view) {
-    var meter = parent.querySelector(".dg-shipping-meter");
-    var amounts = view.rsd ? null : shippingAmounts(data, view);
-    var pickup = form && fieldValue("Način preuzimanja") === "Lično preuzimanje u Šapcu";
-    if (pickup || !amounts) {
-      if (meter) meter.remove();
+    var meter=parent.querySelector(".dg-shipping-meter");
+    if(!view.units || view.blocked || view.short || view.printed || (form && fieldValue("Način preuzimanja")==="Lično preuzimanje u Šapcu")){
+      if(meter)meter.remove();
       return;
     }
-    if (!meter) {
-      meter = el("div", "dg-shipping-meter");
-      meter.appendChild(el("strong", "dg-shipping-meter__text"));
-      meter.firstChild.setAttribute("aria-live", "polite");
-      var progress = el("progress", "dg-shipping-meter__bar");
-      progress.setAttribute("aria-label", "Napredak do besplatne dostave");
-      meter.appendChild(progress);
-      meter.appendChild(el("small", "dg-shipping-meter__basis"));
-      var total = parent.querySelector(".cart-drawer__total, .cart-summary__row--total");
-      total.insertAdjacentElement("afterend", meter);
+    if(!meter){
+      meter=el("div","dg-shipping-meter");
+      var bar=el("progress","dg-shipping-meter__bar");
+      bar.setAttribute("aria-label","Napredak do besplatne dostave");
+      meter.appendChild(bar);
+      parent.querySelector(".cart-drawer__total, .cart-summary__row--total").insertAdjacentElement("afterend",meter);
     }
-    meter.firstChild.textContent = amounts.left ? "Besplatna dostava preko 12.000 dinara." : "Dostava je besplatna.";
-    meter.lastChild.textContent = "Konačan iznos i uslove dostave potvrđujemo u ponudi.";
-
-    var bar = meter.querySelector("progress");
-    bar.max = amounts.target;
-    bar.value = Math.min(amounts.target, amounts.gross);
-    bar.setAttribute("aria-valuetext", meter.firstChild.textContent);
+    meter.firstChild.max=1200001;
+    meter.firstChild.value=Math.min(1200001,view.totalPara);
+    meter.firstChild.setAttribute("aria-valuetext",deliveryText(view));
   }
 
   function renderDrawer(data, addedId) {
@@ -579,7 +554,7 @@
       line.appendChild(body);
       if(addedRow.pendingMinimum){
         body.appendChild(el("p","cart-line__msg","Za štampu dodajte još "+view.short+" kom."));
-      } else line.appendChild(lineSub(addedRow.subtotalPara, data, addedRow));
+      } else line.appendChild(lineSub(addedRow));
       addedBox.appendChild(line);
       addedBox.hidden = false;
     } else {
@@ -614,7 +589,7 @@
         qtyMessage.setAttribute("aria-live", "polite");
         var change = function (v, capped, requested) {
           if (sending) return;
-          setQuantity(row.id, v, { price: row.pricePara / 100, wanted: capped ? requested : null });
+          setQuantity(row.id, v, { pricePara: row.pricePara, wanted: capped ? requested : null });
           if (lastData) render(data);
           if (v > 0 && !capped && !row.wanted) {
             // Keep the active control attached and its native caret/selection intact.
@@ -629,7 +604,7 @@
             quote.href = rootUrl + row.entry.url + "?kolicina=" + v + "#upit";
             qtyMessage.textContent = "";
             addedBox.hidden = true;
-            if(next.rsd){drawerEl.querySelector(".cart-drawer__note").textContent=quoteNote(next);drawerEl.querySelector(".cart-drawer__total span").textContent=next.short?"Potrebna dopuna":"Ukupno";}
+            {drawerEl.querySelector(".cart-drawer__note").textContent=quoteNote(next);drawerEl.querySelector(".cart-drawer__total span").textContent=next.short?"Potrebna dopuna":"Ukupno";}
             drawerEl.querySelector(".cart-drawer__total b").textContent = next.short?"—":totalOf(next);
             updateShippingMeter(drawerEl.querySelector(".cart-drawer__foot"), data, next);
             commit(next);
@@ -655,7 +630,7 @@
       line.appendChild(body);
 
       var side = el("div", "cart-line__side");
-      if (row.available) side.appendChild(lineSub(row.subtotalPara, data, row));
+      if (row.available) side.appendChild(lineSub(row));
       var remove = el("button", "cart-item__remove", "Ukloni");
       remove.type = "button";
       remove.setAttribute("aria-label", "Ukloni " + nameText + " iz korpe");
@@ -676,12 +651,12 @@
     foot.textContent = "";
     if (view.rows.length) {
       var total = el("p", "cart-drawer__total");
-      total.appendChild(el("span", null, view.rsd ? (view.short?"Potrebna dopuna":"Ukupno") : "Iznos bez štampe"));
+      total.appendChild(el("span", null, view.short?"Potrebna dopuna":"Ukupno"));
       total.appendChild(document.createTextNode(" "));   /* read as "label amount", not "PDV-a0,77" */
       total.appendChild(el("b", null, view.short?"—":totalOf(view)));
       foot.appendChild(total);
       updateShippingMeter(foot, data, view);
-      foot.appendChild(el("p", "cart-drawer__note", view.rsd?quoteNote(view):"Cene su bez štampe. "+shippingNote(data)+" Bez online plaćanja — porudžbinu šaljete iz korpe. " + inv.confirmNote));
+      foot.appendChild(el("p", "cart-drawer__note", quoteNote(view)));
 
       var view_ = el("a", "btn btn--block", "Pogledajte korpu");
       view_.href = rootUrl + "korpa/";
@@ -740,7 +715,7 @@
         var choose=el("label","dg-ink");
         ink=el("input");ink.type="checkbox";
         var prior=lineFor(readCart(),id);
-        ink.checked=prior ? prior.printed>0 : entry.stock>=50;
+        ink.checked=prior ? printedCount(prior)>0 : entry.stock>=50;
         choose.append(ink,el("span",null,"Sa logotipom · 135 din. po komadu"));
         box.append(choose);
       }
@@ -753,7 +728,7 @@
       box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
       /* the confirmation sentence is shown once per page — in the availability panel above (calendar-inventory.js) */
 
-      if (inv.orderable(data, entry)) {
+      if (inv.orderable(data, entry) && inv.cartPricePara(id,entry)) {
         var row = el("div", "kal-buy__row");
         var msg = el("p", "kal-buy__msg");
         msg.setAttribute("aria-live", "polite");
@@ -818,7 +793,7 @@
             return;
           }
           var wanted = known ? ((already + want > entry.stock) ? already + want : ((requested && requested > total) ? requested : null)) : null;
-          setQuantity(id,total,{price:price,wanted:wanted,addPrint:ink?ink.checked:undefined,previousQty:already,previousPrinted:line&&line.printed||0});   /* same product merges, never duplicates */
+          setQuantity(id,total,{pricePara:inv.cartPricePara(id,entry),wanted:wanted,addPrint:ink?ink.checked:undefined,previousQty:already});   /* same product merges, never duplicates */
           msg.hidden = true;
           done.hidden = true;
           if (!openDrawer(id)) {
@@ -885,7 +860,7 @@
       var lines = readCart();
       if (qtyField) qtyField.value=lines.length?String(cartCount()):"";
       list.value = lines.map(function (line, i) {
-        var n = Math.min(line.quantity, line.printed || 0);
+        var n = printedCount(line);
         var print = !n ? "bez štampe" : n===line.quantity ? "sa logotipom" :
           n+" sa logotipom, "+(line.quantity-n)+" bez štampe";
         var product = data.products[line.productId];
@@ -942,7 +917,7 @@
                                render's commit — the evidence of what the customer confirmed; shared storage (another tab may
                                already have stored a newer price or quantity) is not */
 
-  function linesOf(view) { return view.rows.map(function (r) { return { id: r.id, quantity: r.quantity, printed:r.printed, quoted:r.quoted, pricePara: r.available ? r.pricePara : null }; }); }
+  function linesOf(view) { return view.rows.map(function (r) { return { id: r.id, quantity: r.quantity, printed:r.printed, canPrint:r.canPrint, pricePara: r.available ? r.pricePara : null }; }); }
   /* what differs between the confirmed view and a fresh one: "lines" (membership/quantities), "price", or null */
   function diffLines(a, b) {
     if (!a || !b || a.length !== b.length) return "lines";
@@ -950,7 +925,7 @@
     for (var i = 0; i < a.length; i++) {
       var match = null;
       for (var j = 0; j < b.length; j++) if (b[j].id === a[i].id) match = b[j];
-      if (!match || match.quantity !== a[i].quantity || match.quoted!==a[i].quoted || match.printed!==a[i].printed) return "lines";
+      if (!match || match.quantity !== a[i].quantity || match.canPrint!==a[i].canPrint || match.printed!==a[i].printed) return "lines";
       if (match.pricePara !== a[i].pricePara) price = true;
     }
     return price ? "price" : null;
@@ -1037,6 +1012,20 @@
     if (row.available) {
       ref.unit = el("p", "cart-item__unit", unitOf(row,lastData));
       body.appendChild(ref.unit);
+      ref.canPrint=row.canPrint;
+      if(row.canPrint){
+        var box=el("label","dg-ink dg-item-print");
+        var check=el("input");
+        check.type="checkbox";
+        check.setAttribute("data-focus-key",row.id+":print");
+        check.setAttribute("aria-label","Sa logotipom, "+nameOf(row));
+        ref.print=check;
+        ref.printLabel=el("span");
+        syncItemInk(ref,row);
+        check.addEventListener("change",function(){chooseLogo(check.checked,row.id);});
+        box.append(check,ref.printLabel);
+        body.appendChild(box);
+      }
     }
     ref.msgBox = el("div", "cart-item__msgs");
     fillMsgs(ref.msgBox, row);
@@ -1061,7 +1050,7 @@
         onChange: function (v, capped, requested) {
           if (sending) return;
           delete noteMemory[row.id];
-          setQuantity(row.id, v, { price: ref.pricePara / 100, wanted: capped ? requested : null });
+          setQuantity(row.id, v, { pricePara: ref.pricePara, wanted: capped ? requested : null });
           render(lastData);
         },
         onInvalid: function (text) {
@@ -1071,7 +1060,7 @@
       });
       side.appendChild(ref.qty.root);
       var sub = el("p", "cart-item__subtotal");
-      ref.caption=el("small",null,row.quoted?"Stavka":"Bez štampe");sub.appendChild(ref.caption);
+      ref.caption=el("small",null,"Stavka");sub.appendChild(ref.caption);
       ref.sub = el("b", null, subtotal(row));
       sub.appendChild(ref.sub);
       side.appendChild(sub);
@@ -1087,20 +1076,36 @@
   function updateRow(ref, row) {
     ref.stock = row.stock; ref.pricePara = row.pricePara;
     if (ref.qty) { ref.qty.setMax(row.stock === null ? QTY_LIMIT : row.stock); ref.qty.set(row.quantity); }
+    if(ref.print)syncItemInk(ref,row);
     if (ref.unit) ref.unit.textContent = unitOf(row,lastData);
-    if(ref.caption)ref.caption.textContent=row.quoted?"Stavka":"Bez štampe";
+    if(ref.caption)ref.caption.textContent="Stavka";
     if (ref.sub) ref.sub.textContent = subtotal(row);
     fillMsgs(ref.msgBox, row);
   }
 
   var option = form && form.querySelector('[name="Uštampavanje"]');
-  function chooseLogo(on){
+  function syncItemInk(ref,row){
+    ref.print.checked=row.printed>0;
+    ref.printLabel.textContent="Sa logotipom"+(row.printed && row.printed<row.quantity?" · "+row.printed+" od "+row.quantity+" kom.":row.printed?"":" · 135 din./kom.");
+  }
+  // The summary switch pauses and restores only the customer's selection.
+  // An item explicitly switched off cannot be reactivated by that shortcut.
+  function chooseLogo(on,id){
     if(sending||!lastData){if(lastData)render(lastData);return;}
     var lines=readCart();
     lines.forEach(function(l){
-      if(!eligible(l.productId,lastData.products[l.productId],lastData))return;
-      if(on){l.quote="seven";l.printed=l.quantity;}
-      else {delete l.printed;delete l.quote;}
+      if((id && id!==l.productId)||!eligible(l.productId,lastData.products[l.productId],lastData))return;
+      var active=printedCount(l), paused=pausedCount(l);
+      if(!id && !(on?paused:active))return;
+      l.quote="seven";
+      if(on){
+        l.printed=paused || l.quantity;
+        delete l.pausedPrint;
+      }else{
+        if(!id)l.pausedPrint=active;
+        else delete l.pausedPrint;
+        l.printed=0;
+      }
     });
     writeCart(lines);render(lastData);
   }
@@ -1116,7 +1121,8 @@
       if(seven)option.checked=!!view.printed;
       else if(option.dataset.seven==="1")option.checked=false;
       option.dataset.seven=seven?"1":"0";
-      option.nextElementSibling.textContent=seven?"Štampa logotipa na kalendarima sa 7 listova. Pomažemo oko pripreme.":"Želim ponudu za štampu logotipa. Pomažemo oko pripreme.";
+      option.closest("label").hidden=seven && !view.printed && !view.paused;
+      option.nextElementSibling.textContent=seven?"Štampa logotipa na izabranim motivima ("+(view.printed||view.paused)+" kom.).":"Želim posebnu ponudu za štampu logotipa. Cena štampe nije uključena u zbir.";
       var logo=document.getElementById("dg-logo");logo.hidden=!option.checked;
       logo.querySelector("input").disabled=!option.checked;
     }
@@ -1142,7 +1148,7 @@
     var seen = {};
     view.rows.forEach(function (row) {
       var ex = rowEls[row.id];
-      if (ex && ex.available === row.available && ex.li.parentNode === itemsEl) {
+      if (ex && ex.available === row.available && ex.canPrint === row.canPrint && ex.li.parentNode === itemsEl) {
         updateRow(ex, row);
       } else {
         var built = buildRow(row);
@@ -1166,23 +1172,26 @@
       r1.appendChild(el("span", null, "Proizvodi"));
       r1.appendChild(el("b", null, view.units + " " + komad(view.units)));
       summaryEl.appendChild(r1);
-      var basis = "bez štampe";
       if(seven){
-        var label=el("label","dg-ink"),check=el("input");check.type="checkbox";check.checked=!!view.printed;
-        check.disabled=!!sending;
-        label.append(check,el("span",null,"Sa logotipom · 135 din. po komadu"));
-        check.addEventListener("change",function(){chooseLogo(check.checked)});
-        summaryEl.append(label,el("p","cart-summary__note","Za kalendare sa 7 listova, od 50 komada. Motive možete kombinovati."));
+        if(view.printed||view.paused){
+          var label=el("label","dg-ink"),check=el("input");check.type="checkbox";check.checked=!!view.printed;
+          check.setAttribute("data-focus-key","summary:print");
+          check.disabled=!!sending;
+          label.append(check,el("span",null,"Logotip na izabranim motivima · "+(view.printed||view.paused)+" kom."));
+          check.addEventListener("change",function(){chooseLogo(check.checked)});
+          summaryEl.appendChild(label);
+        }
+        summaryEl.appendChild(el("p","cart-summary__note","Štampu birate uz svaki motiv sa 7 listova. Minimum je ukupno 50 komada sa logotipom."));
       }
       var amount=el("p","cart-summary__row cart-summary__row--total");
-      amount.append(el("span",null,view.short?"Potrebna dopuna":view.rsd?(view.printed===view.units?"Sa logotipom":"Ukupno"):"Iznos robe "+basis),el("b",null,view.short?"—":totalOf(view)));
+      amount.append(el("span",null,view.short?"Potrebna dopuna":"Ukupno"),el("b",null,totalOf(view)));
       summaryEl.appendChild(amount);
       updateShippingMeter(summaryEl,data,view);
-      summaryEl.appendChild(el("p","cart-summary__note"+(view.short?" dg-alert":""),view.rsd?quoteNote(view):"Cene u EUR su za robu bez štampe. "+shippingNote(data)));
-      if(view.printed&&view.printed<view.units)summaryEl.appendChild(el("p","cart-summary__note","Sa logotipom: "+view.printed+" kom. Ostalo bez štampe. Ponovnim izborom štampu primenjujete na sve dostupne motive sa 7 listova."));
-      var pay = el("p", "cart-summary__pay");
-      pay.appendChild(el("b", null, "Bez online plaćanja. "));
-      pay.appendChild(document.createTextNode("Javićemo vam se najkasnije sledećeg radnog dana da dogovorimo način plaćanja i potvrdimo količinu i rok."));
+      if(view.printed && view.printed<view.units)summaryEl.appendChild(el("p","cart-summary__note","Sa logotipom · "+view.printed+" kom. Bez štampe · "+(view.units-view.printed)+" kom."));
+      summaryEl.appendChild(el("p","cart-summary__note"+(view.short?" dg-alert":""),quoteNote(view)));
+      var pay=el("p","cart-summary__pay");
+      pay.appendChild(el("b",null,"Bez online plaćanja. "));
+      pay.appendChild(document.createTextNode("Konačan iznos sa dostavom i rok potvrđujemo najkasnije sledećeg radnog dana. Način plaćanja dogovaramo sa vama."));
       summaryEl.appendChild(pay);
 
       var go = el("a", "btn btn--block cart-summary__go", "Nastavite ka porudžbini");
@@ -1269,12 +1278,8 @@
     out.push("Uštampavanje logotipa: " + (view.printed?view.printed+" kom. sa 7 listova, ostalo bez štampe":fieldValue("Uštampavanje")));
     if(view.printed)out.push("Izrada sa logotipom 3–4 dana.");
     if(fieldValue("Link do logotipa")&&option.checked)out.push("Logotip: "+fieldValue("Link do logotipa"));
-    if(isDelivery()&&view.rsd)out.push(deliveryText(view));
+    if(isDelivery())out.push(deliveryText(view));
     out.push("Preuzimanje: " + (fieldValue("Način preuzimanja") || "nije navedeno"));
-    if (isDelivery()) {
-      var deliveryAmounts = shippingAmounts(lastData, view);
-      if (deliveryAmounts && !deliveryAmounts.left) out.push("Dostava bez naknade prema uslovima ponude.");
-    }
     if (isDelivery()) out.push("Adresa za dostavu: " + [fieldValue("Adresa"), [fieldValue("Poštanski broj"), fieldValue("Grad")].filter(Boolean).join(" ")].filter(Boolean).join(", "));
     out.push("");
     out.push("Bez online plaćanja. Konačan iznos, dostavu i način plaćanja dogovaramo sa vama.");
@@ -1287,8 +1292,8 @@
     set("Porudžbina", orderText(view, ref, now));
     set("Ukupan iznos", totalOf(view));
     set("Broj komada", String(view.units));
-    set("Valuta",view.rsd?(view.totalPara?"RSD + EUR":"RSD"):inv.currency(lastData));
-    set("Osnova cene",view.rsd?"7 listova po komadu u dinarima prema izboru. EUR za ostale artikle bez štampe.":"Cenovnik kalendara 2027 — " + inv.currency(lastData) + ", " + inv.priceBasis(lastData) + " (PDV 20 %), plativo u dinarima; uštampavanje na upit, dostava prema uslovima");
+    set("Valuta","RSD");
+    set("Osnova cene","Dinarski cenovnik kalendara 2027. Štampa je uključena samo za količine označene sa logotipom. Dostava se potvrđuje u ponudi.");
     set("_subject", "Nova porudžbina " + ref + " — Kalendari 2027");
   }
 
@@ -1401,7 +1406,7 @@
       var rem = line.quantity - sent.quantity;
       if (rem > 0) {
         var keep = { productId: line.productId, quantity: rem };
-        if (typeof line.lastPrice === "number") keep.lastPrice = line.lastPrice;
+        if (Number.isSafeInteger(line.lastUnitPara)) keep.lastUnitPara = line.lastUnitPara;
         if(line.quote==="seven"){keep.quote="seven";keep.printed=Math.max(0,(line.printed||0)-(sent.printed||0));}
         remaining.push(keep);
       }
@@ -1464,6 +1469,9 @@
       var confirmed = shownLines ? shownLines.slice() : null;   /* what this tab displayed when the customer clicked */
       inv.reload().then(function (data) {
         var view = evaluate(data);
+        if(view.short){
+          setSending(false);render(data);notice(quoteNote(view));revealNotice();return;
+        }
         if (view.blocked || view.units === 0) {
           setSending(false);
           render(data);
@@ -1596,7 +1604,7 @@
       if (!Array.isArray(chosen) || !chosen.length) return "";
       for (var item of chosen) {
         var entry = data.products[item.productId];
-        if (!entry || !inv.orderable(data, entry) || !Number.isSafeInteger(item.quantity) ||
+        if (!entry || !inv.orderable(data, entry) || !inv.cartPricePara(item.productId,entry) || !Number.isSafeInteger(item.quantity) ||
             item.quantity < 1 || item.quantity > QTY_LIMIT ||
             (inv.stockKnown(data, entry) && item.quantity > entry.stock)) {
           return "Izbor nije prenet. Proverite dostupnost ili količinu modela.";
@@ -1608,7 +1616,7 @@
           line.quote="seven";line.printed=item.printed;
         }else{delete line.quote;delete line.printed;}
         line.quantity = item.quantity;
-        line.lastPrice = inv.priceFor(data, entry);
+        line.lastUnitPara=inv.cartPricePara(item.productId,entry); delete line.pausedPrint;
         delete line.lastPriceRsd;
         delete line.wanted;
       }
