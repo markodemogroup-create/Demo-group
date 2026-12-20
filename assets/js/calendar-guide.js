@@ -513,6 +513,16 @@
       if(/\b(?:prikaz(?:a|u|om)?|vizual|maket[au]|predlog izgleda|probni otisak)\b|kada?.*vid(?:im|eti).*izgled/.test(t) && !/do (?:ponedeljka|utorka|srede|cetvrtka|petka|subote|nedelje)/.test(t)){
         say(approval);return;
       }
+      const transit = 'Kurirska dostava traje jedan dan od predaje paketa kuriru.';
+      const printing = 'Izrada kalendara sa logotipom traje 3–4 dana od odobrenja prikaza.';
+      if(/^(?:kurirska )?(?:dostava|isporuka|kurir)[?!. ]*$/.test(t)){say(printing+' '+transit+' '+shipping);return}
+      const timingQuestion = /(?:koliko (?:dugo |dana )?(?:traje|treba|se ceka)|za koliko|koliko dana|\brok\b|kad[a]? .*(?:stiz|dostav|isporu|dobijam)|dan[ae]? posle izrade)/.test(t);
+      const sameAsPrinting = /(?:isto|razlik|ukljuc|uracun|ulazi|racuna).*(?:izrad|dostav|isporu)|(?:izrad|dostav|isporu).*(?:isto|razlik|ukljuc|uracun|ulazi|racuna)/.test(t);
+      if((timingQuestion && /dostav|isporu|kurir|stize paket|stizu kalendar/.test(t) || sameAsPrinting) && !/besplat|cena|postarin|kosta|olovk|upaljac|rokovnik|fascikl|flajer|ambalaz/.test(t)){
+        const extra=/bez (?:stamp|logo)|blanko/.test(t)?'': ' '+printing+' Dostava se računa posebno.';
+        say(transit+extra);
+        return;
+      }
       const priceQuery=t.replace(/\b(?:akcijsk\w*|na akciji)\b/g,' ').replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
       const pricePart=quotePart(priceQuery,was?.group>=0?{product:was.p,group:was.group}:current?{product:current,group:kind(current)}:null);
       const qty=pricePart?.quantity;
@@ -630,8 +640,8 @@
         if(/prikaz|predlog izgleda/.test(t)){say(approval);return}
         const timing=/bez (?:stamp|logo)|blanko/.test(t)
           ?'Rok isporuke kalendara bez štampe je jedan radni dan.'
-          :'Izrada kalendara sa logotipom traje 3–4 dana od odobrenja prikaza.';
-        say(timing+' Porudžbine za kalendare primamo do 20. januara 2027. Pošaljite nam model, količinu i mesto isporuke da proverimo da li možemo da ispoštujemo željeni rok.');team();return;
+          :printing;
+        say(timing+(timing===printing?' '+transit:'')+' Porudžbine za kalendare primamo do 20. januara 2027. Pošaljite nam model, količinu i mesto isporuke da proverimo da li možemo da ispoštujemo željeni rok.');team();return;
       }
       const simpleWords=t.replace(/[?.!,]/g,' ').trim().split(/\s+/);
       const shortQuestion=simpleWords.every(w=>/^(?:za|sa|bez|koliko|kosta|je|mi|treba|cena|kalendara?|jedan|stamp\w*|kom\w*|logo\w*|\d+)$/.test(w));
@@ -653,7 +663,7 @@
       if(/do kad|poslednj.*rok/.test(t)){say('Kalendare za 2027. možete poručiti do 20. januara 2027.');return}
       if(/ponud/.test(t)&&/kada|kad |brzo|rok|koliko|salje/.test(t)){say('Pošaljite proizvod, količinu, rok i logotip za štampu. Ponudu šaljemo najkasnije sledećeg radnog dana po prijemu svih podataka.');return}
       if(/rok\b|isporuk.*bez (?:stamp|logo)|koliko.*(?:traje|dana)|kad.*(?:stiz|gotov|salje|isporuk)|vreme izrade/.test(t)){
-        say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?leadTime:'Izrada kalendara sa logotipom traje 3–4 dana od odobrenja prikaza. Za robu bez štampe rok isporuke je jedan radni dan.');return
+        say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?leadTime:printing+' '+transit);return
       }
       if(/priprem|fajl/.test(t)){say(approval);team();return}
       if(!lastQuote.length&&!/\d/.test(t)&&/^(?:koliko (?:je|kosta) |cena )?(?:kalendar[a]? )?(?:sa|bez) (?:stamp\w*|logo\w*)[.?! ]*$/.test(t)){
