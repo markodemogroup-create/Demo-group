@@ -29,7 +29,7 @@
 <link rel="preload" href="/assets/fonts/inter-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/manrope-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/base-sr.069cb253e4.css">
-<link rel="stylesheet" href="/assets/css/home-sr.fbed006a23.css">
+<link rel="stylesheet" href="/assets/css/home-sr.132e8f9a36.css">
 
 
   <script>(function(){try{var m=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)");if(m&&!m.matches&&document.documentElement.classList)document.documentElement.classList.add("home-hero-wait");}catch(e){}})();</script>
@@ -190,6 +190,18 @@
       <span class="dg-print__name">Rokovnici<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
     </a>
   </nav>
+  <section class="dg-jobs" id="izdvojeni-radovi" aria-labelledby="dg-jobs-title">
+  <div class="dg-showcase__head">
+    <div><span class="kicker">Iz naše štamparije</span><h2 id="dg-jobs-title">Izdvojeni radovi</h2></div>
+    <a class="dg-showcase__all" href="/nasi-radovi/">Pogledajte sve radove <span aria-hidden="true"> ↗</span></a>
+  </div>
+  <div class="dg-jobs__list">
+    <figure><div class="dg-jobs__photo"><template><img src="/images/demo-group-093210.webp" width="900" height="1125" alt="Crna fascikla M1 sa narandžastim i sivim motivom" loading="lazy" decoding="async" fetchpriority="low"></template><noscript><img src="/images/demo-group-093210.webp" width="900" height="1125" alt="Crna fascikla M1 sa narandžastim i sivim motivom" loading="lazy" decoding="async" fetchpriority="low"></noscript></div><figcaption>M1<small>Fascikla</small></figcaption></figure>
+    <figure><div class="dg-jobs__photo"><template><img src="/images/demo-group-092925.webp" width="900" height="1125" alt="Plave korice knjige Arhiv na trgu" loading="lazy" decoding="async" fetchpriority="low"></template><noscript><img src="/images/demo-group-092925.webp" width="900" height="1125" alt="Plave korice knjige Arhiv na trgu" loading="lazy" decoding="async" fetchpriority="low"></noscript></div><figcaption>Arhiv na trgu<small>Knjiga</small></figcaption></figure>
+    <figure><div class="dg-jobs__photo dg-jobs__pad"><template><img src="/assets/img/services/rokovnici-i-blokovi-840.webp" width="840" height="560" alt="Primer crnog bloka sa spiralom i znakom štamparije Demo Group" loading="lazy" decoding="async" fetchpriority="low"></template><noscript><img src="/assets/img/services/rokovnici-i-blokovi-840.webp" width="840" height="560" alt="Primer crnog bloka sa spiralom i znakom štamparije Demo Group" loading="lazy" decoding="async" fetchpriority="low"></noscript></div><figcaption>Demo Group<small>Blok sa spiralom · primer</small></figcaption></figure>
+    <figure><div class="dg-jobs__photo"><template><img src="/images/demo-group-094539.webp" width="900" height="1125" alt="Kutija čaja od mente sa zelenom etiketom" loading="lazy" decoding="async" fetchpriority="low"></template><noscript><img src="/images/demo-group-094539.webp" width="900" height="1125" alt="Kutija čaja od mente sa zelenom etiketom" loading="lazy" decoding="async" fetchpriority="low"></noscript></div><figcaption>Biljna apoteka<small>Ambalaža</small></figcaption></figure>
+  </div>
+</section>
   <script>(() => {
   const gallery = document.getElementById('usluge-stampe');
   if (!gallery) return;
@@ -205,13 +217,21 @@
       show();
     }
   }, {rootMargin:'260px 0px'});
-  observer.observe(gallery);
+  // Wait for the calendar picker to reserve its space before checking distance.
+  let started = false;
+  function start(){
+    if (started) return;
+    started = true;
+    observer.observe(gallery);
+  }
+  window.addEventListener('dg:picker-ready', start, {once:true});
+  window.setTimeout(start, 2200);
   gallery.addEventListener('focusin',show,{once:true});
   document.querySelector('a[href="#usluge-stampe"]')?.addEventListener('click',show,{once:true});
   window.addEventListener('beforeprint',show,{once:true});
 })();
 </script>
-  <div class="dg-showcase__end"><p>Nemate pripremu za štampu? Uradićemo je za vas i poslati vam prikaz na odobrenje pre izrade.</p><a class="dg-reviews" href="https://www.google.com/maps/search/?api=1&amp;query=Demo+Group+Sabac&amp;query_place_id=ChIJ8zU9SfvKW0cROwYBoK6pdvo" rel="noopener noreferrer" target="_blank"><b>★ 4,8/5</b> 11 ocena na Google-u ↗ <small>20. 12. 2026.</small></a></div>
+  <div class="dg-showcase__end"><p>Čim nam pošaljete podatke za štampu, sliku ili logotip, šaljemo vam prikaz proizvoda. Štampamo tek kada ga odobrite.</p><a class="dg-reviews" href="https://www.google.com/maps/search/?api=1&amp;query=Demo+Group+Sabac&amp;query_place_id=ChIJ8zU9SfvKW0cROwYBoK6pdvo" rel="noopener noreferrer" target="_blank"><b>★ 4,8/5</b> 11 ocena na Google-u ↗ <small>20. 12. 2026.</small></a></div>
 </section>
 <div id="kontakt" style="scroll-margin-top:100px"></div>
 <section class="inquiries wrap" id="upit"><div><span class="kicker">Demo Group · Šabac</span><h2>Treba vam ponuda?</h2>
@@ -287,6 +307,6 @@
 <script src="assets/js/home-motion.js" defer></script>
 <script src="./assets/js/calendar-holidays.js" defer></script>
 <script src="./assets/js/calendar-guide.cde84b562c.js" defer></script>
-<script src="/assets/js/home-gallery.2062b638b2.js" defer></script>
+<script src="/assets/js/home-gallery.94832795e5.js" defer></script>
 </body>
 </html>
