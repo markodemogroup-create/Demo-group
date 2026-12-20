@@ -40,7 +40,7 @@
     const letters = 'абвгдђежзијклљмнњопрстћуфхцчџш';
     const norm = s => s.toLowerCase().replace(/[а-яђјљњћџ]/g,c=>latin[letters.indexOf(c)]||c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj');
     const money = n => new Intl.NumberFormat('sr-Latn-RS',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n)+' din.';
-    const shipping = 'Dostava je besplatna za porudžbine preko 12.000 dinara.';
+    const shipping = 'Preko 12.000 dinara dostava je besplatna. Do tog iznosa trošak dostave navodimo u ponudi.';
     const printInquiry = 'Kalendar sa 7 listova i štampom logotipa košta 135 din. po komadu. Izrada traje 3–4 dana.';
     const minimum = 'Minimalna količina sa logotipom je 50 kalendara ukupno. Možete kombinovati različite modele, recimo 30 komada jednog i 20 drugog.';
     const faq = ['Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
@@ -311,26 +311,36 @@
       }
     }
     function prepare(lines,mode){
+      document.dispatchEvent(new Event('dg:prepare'));
       const message='Dobar dan, molim ponudu za kalendare 2027. '+lines.map(l=>(l.product?l.product.name+' ('+sku(l.product)+')':types[l.group][0])+' × '+l.quantity+((mode==='mixed'?l.mode:mode)==='plain'?' bez štampe':' sa logotipom')).join(', ')+'.';
       say(message);
       if(lines.every(l=>l.group===0&&l.product)){
         const rows=new Map();
-        for(const l of lines) rows.set(l.product.id,(rows.get(l.product.id)||0)+l.quantity);
+        for(const l of lines){
+          const id=l.product.id;
+          const row=rows.get(id)||{productId:id,quantity:0,printed:0,quote:"seven"};
+          row.quantity+=l.quantity;
+          if((mode==='mixed'?l.mode:mode)!=='plain')row.printed+=l.quantity;
+          rows.set(id,row);
+        }
         const token=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);
         const target=new URL('korpa/',root);target.searchParams.set('izbor',token);
         const transfer=append('a','Prenesi modele i količine u korpu','action');
         transfer.href=target.href;
         transfer.onclick=event=>{
           try {
-            sessionStorage.setItem('dgQuote:'+token,JSON.stringify([...rows].map(([productId,quantity])=>({productId,quantity}))));
+            sessionStorage.setItem('dgQuote:'+token,JSON.stringify([...rows.values()]));
           } catch { event.preventDefault();say('Pregledač trenutno ne može da sačuva izbor. Upit možete poslati i porukom.'); }
         };
-        append('div','U korpi će se za iste modele koristiti količine iz razgovora. Cene u korpi su bez štampe. Ako želite logotip, označite uštampavanje u obrascu.','quote-note');
+        append('div','U korpi će se za iste modele koristiti količine iz razgovora. Izbor štampe i obračun u dinarima prenose se zajedno sa modelima.','quote-note');
       }
+      share(message,'Kalendari 2027');
+    }
+    function share(message,subject){
       say('Kopirajte tekst za Viber ili otvorite pripremljenu poruku za WhatsApp. Ako želite štampu, priložite logotip. Ponudu šaljemo najkasnije sledećeg radnog dana po prijemu svih podataka.');
       const b=append('button','Kopiraj upit','action');
       b.onclick=async()=>{try{await navigator.clipboard.writeText(message);b.textContent='Upit je kopiran'}catch{const field=append('textarea',message,'action');field.select();bottom()}};
-      link('Viber','viber://chat?number=%2B381666551107');link('WhatsApp','https://wa.me/381666551107?text='+encodeURIComponent(message));link('E-pošta','mailto:info@demogroup.rs?subject=Kalendari%202027&body='+encodeURIComponent(message));
+      link('Viber','viber://chat?number=%2B381666551107');link('WhatsApp','https://wa.me/381666551107?text='+encodeURIComponent(message));link('E-pošta','mailto:info@demogroup.rs?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message));
     }
 
     function scrollQuote(card){bottom();if(card.offsetHeight>thread.clientHeight)card.scrollIntoView({block:'start'})}
@@ -460,6 +470,32 @@
         (_,series)=>series.startsWith('dvoj')?'stoni ii':'stoni');
       const was=pending;pending=null;
       const context=was?.p||selected||current;
+      const promo=[
+        [/\bolov(?:k|ak)|\bhemijsk/,'Olovke','kategorija/olovke'],
+        [/\b(?:rokovni[kc]|notes|agend)/,'Notesi i rokovnici','kategorija/kancelarija/notesi-i-agende'],
+        [/\bsolj/,'Šolje','katalog.html?search=%C5%A1olje'],
+        [/\bupaljac/,'Upaljači','katalog.html?search=upalja%C4%8D'],
+        [/\b(?:kes[aeu]|torb)/,'Torbe i kese','kategorija/torbe-i-putovanje']
+      ].filter(([re])=>re.test(t));
+      if((promo.length||/demo\s*shop|(?:reklamn|promotivn).*materijal|poslovn.*poklon/.test(t))&&!/kalendar|ikon[eau]|srbija/.test(t)){
+        lastQuote=[];stockChoices=[];
+        const plain=/bez (?:stamp|logo)|blanko/.test(t);
+        say(plain?'Roba bez štampe se isporučuje za jedan radni dan.':'Za cenu sa štampom pošaljite model, količinu i logotip. Pomažemo oko pripreme. Brendiranje traje 5–7 dana.');
+        if(!promo.length)link('Reklamni materijal · DemoShop','https://demoshop.rs/');
+        for(const [,title,path] of promo)link(title+' · DemoShop','https://demoshop.rs/'+path);
+        if(promo.length){
+          const counts=t.match(/\b\d{1,6}\b/g)||[];
+          const count=counts.length===1&&promo.length===1&&Number(counts[0])>0?' · '+Number(counts[0])+' kom.':'';
+          const message='Dobar dan, molim ponudu za reklamni materijal. '+promo.map(p=>p[1]).join(', ')+count+(plain?' Bez štampe.':' Sa štampom logotipa.');
+          const button=append('button','Pripremi upit','action');
+          button.type='button';button.onclick=()=>{
+            button.remove();document.dispatchEvent(new Event('dg:prepare'));say(message);
+            say('Dopišite šifru modela, boju, '+(count?'':'količinu i ')+'željeni rok.'+(plain?'':' Priložite logotip uz poruku.'));
+            share(message,'Reklamni materijal');
+          };
+        }
+        bottom();return;
+      }
       const simpleWords=t.replace(/[?.!,]/g,' ').trim().split(/\s+/);
       const shortQuestion=simpleWords.every(w=>/^(?:za|sa|bez|koliko|kosta|je|mi|treba|cena|kalendara?|jedan|stamp\w*|kom\w*|logo\w*|\d+)$/.test(w));
       if(!lastQuote.length && context && !/\b(?:7|4|12)\s*list|sedmol|stoni|trodel|poslovn|\b400\s?\d{3}/.test(t)
@@ -529,11 +565,6 @@
         const type=types.findIndex(a=>a[2].test(t)),filter=['7','4','poslovni','poslovni','stoni','stoni'][type];
         const target=catalog+'?praznici=1'+(filter?'&vrsta='+filter:'');
         say('U katalogu su izdvojeni modeli sa označenim crkvenim praznicima. Možete ih dodatno pretražiti po nazivu ili šifri.');link(filter?'Pogledajte modele u ovoj kategoriji':'Pogledajte sva 23 modela sa crkvenim praznicima',target);return;
-      }
-      if(/demo\s*shop|(?:reklamn|promotivn).*materijal|poslovn.*poklon|\b(?:olov(?:k|ak)|upaljac|notes|rokovni[kc]|solj|agend|kese)/.test(t)){
-        say('Na DemoShop-u pogledajte reklamni materijal. Za cenu sa štampom pošaljite nam logotip, proizvod i količinu. Brendiranje traje 5–7 dana.');
-        link('Pogledajte reklamni materijal na DemoShop-u','https://demoshop.rs/');
-        return;
       }
       if(/katalog|svi modeli|sve modele|sve kalendare|gde.*(?:model|kalendar)|koje kalendare/.test(t)){say('Sva 32 modela su u katalogu kalendara za 2027. Pretraga radi po nazivu i šifri.');link('Pogledajte sve modele',catalog);link('Reklamni materijal · DemoShop','https://demoshop.rs/');return}
       if(/minimum|minimal|najmanj|mesam|mesaj|mesat|pomes|kombin|razlicit.*model|istih|isti model|istog model|manje od 50/.test(t)){say(minimum);return}
