@@ -334,18 +334,21 @@
     return v.totalPara>1200000?"Dostava je besplatna.":"Dostava je besplatna preko 12.000 dinara. Do tog iznosa trošak navodimo u ponudi.";
   }
   function quoteNote(v){
+    if(v.excess)return "Smanjite količinu na raspoloživo stanje ili pošaljite upit za veći tiraž.";
     if(v.blocked)return "Proverite dostupnost označenih artikala.";
     if(v.short)return "Za štampu logotipa potrebno je još "+v.short+" kom. do minimuma od 50. Možete kombinovati kalendare sa 7 listova i 4 lista.";
     return (v.printed?"Izrada sa logotipom traje 3–4 dana. ":"")+deliveryText(v);
   }
-  // In confirmation mode the published count is indicative. Keep the requested quantity.
+  // Preserve the requested amount for an inquiry. Never submit it as an order above stock.
   function stockWarning(entry, qty) {
     return entry && Number.isInteger(entry.stock) && entry.stock > 0 && qty > entry.stock
       ? "Na stanju " + entry.stock.toLocaleString("sr-Latn-RS") + " kom. Za veću količinu pošaljite upit." : "";
   }
   function evaluate(data) {
     var lines = readCart();
-    var out = { rows: [], units: 0, paused: 0, printed: 0, totalPara: 0, blocked: false, changed: false };
+    var quantities = new Map();
+    lines.forEach(function(l){ quantities.set(l.productId,(quantities.get(l.productId)||0)+l.quantity); });
+    var out = { excess: false, rows: [], units: 0, paused: 0, printed: 0, totalPara: 0, blocked: false, changed: false };
     lines.forEach(function (l) {
       var entry = data.products[l.productId];
       var row = { id: l.productId, quantity: l.quantity, wanted: (typeof l.wanted === "number" && l.wanted > l.quantity) ? l.wanted : null,
@@ -380,7 +383,8 @@
                             entry.stock + " " + komad(entry.stock) + ", toliko je u korpi.");
         } else if (!known) {
           row.wanted = null;
-          row.stockWarning = stockWarning(entry, row.quantity);
+          row.stockWarning = stockWarning(entry, quantities.get(row.id));
+          if (row.stockWarning) out.excess = out.blocked = true;
         }
         if (row.wanted && entry.url) row.inquiry = { qty: row.wanted, href: rootUrl + entry.url + "?kolicina=" + row.wanted + "#upit" };
         if (Number.isSafeInteger(l.lastUnitPara) && l.lastUnitPara !== row.pricePara) {
@@ -610,6 +614,7 @@
               var price=prices[i] && prices[i].querySelector(".cart-line__sub");
               if(r.available && price)price.firstChild.nodeValue=subtotal(r)+" ";
             });
+            quote.textContent = row.stockWarning ? "Upit za " + v + " kom." : "Upit za uštampavanje";
             quote.href = rootUrl + row.entry.url + "?kolicina=" + v + "#upit";
             qtyMessage.textContent = row.stockWarning || "";
             addedBox.hidden = true;
@@ -632,7 +637,7 @@
         [qty.minus, qty.input, qty.plus].forEach(function (control) { control.disabled = !!sending; });
         body.appendChild(qty.root);
         body.appendChild(qtyMessage);
-        var quote = el("a", "cart-line__inquiry", "Upit za uštampavanje");
+        var quote = el("a", "cart-line__inquiry", row.stockWarning ? "Upit za " + row.quantity + " kom." : "Upit za uštampavanje");
         quote.href = rootUrl + row.entry.url + "?kolicina=" + row.quantity + "#upit";
         body.appendChild(quote);
       }
@@ -796,6 +801,11 @@
           var lines = readCart();
           var line = lineFor(lines, id);
           var already = line ? line.quantity : 0;
+          var excess=stockWarning(entry,already+want);
+          if(!known && excess){
+            say((already ? "U korpi već imate " + already + " kom. " : "") + excess, already+want);
+            return;
+          }
           var total = Math.min(already + want, maxQty);
           var delta = total - already;
 
@@ -1150,8 +1160,9 @@
     if (loadingEl) loadingEl.hidden = true;
     if (layoutEl) layoutEl.hidden = !hasLines;
     if (emptyEl) emptyEl.hidden = hasLines;
-    if (orderEl) orderEl.hidden = !hasLines || view.units === 0;
-    notice(view.blocked
+    if (orderEl) orderEl.hidden = !hasLines || view.units === 0 || view.blocked;
+    if (form && !sending) submitButton().disabled = view.blocked || !hasLines;
+    notice(view.excess ? quoteNote(view) : view.blocked
       ? "Deo proizvoda iz korpe trenutno nije dostupan. Uklonite nedostupne stavke da biste poslali porudžbinu."
       : "");
     if (!hasLines) {
@@ -1218,6 +1229,10 @@
       var go = el("a", "btn btn--block cart-summary__go", "Nastavite ka porudžbini");
       go.href = view.short ? rootUrl+"kalendari/" : "#porudzbina";
       if(view.short)go.textContent="Dodajte još motiva";
+      if(view.blocked){
+        go.href=rootUrl+"kalendari/?upit=korpa#upit";
+        go.textContent="Pošaljite upit za izabrane količine";
+      }
       summaryEl.appendChild(go);
       var back = el("a", "cart-summary__back", "Nastavite kupovinu");
       back.href = rootUrl + "kalendari/";
@@ -1228,7 +1243,7 @@
       askA.href = rootUrl + "kalendari/?upit=korpa#upit";
       ask.appendChild(askA);
       ask.appendChild(document.createTextNode("."));
-      summaryEl.appendChild(ask);
+      if(!view.blocked) summaryEl.appendChild(ask);
 
       /* manual clear, behind a small branded confirmation — never instant */
       var clear = el("div", "cart-clear");
@@ -1484,12 +1499,20 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();                        /* always: validate stock first, then send ourselves */
       if (sending) return;
+      if(lastData && evaluate(lastData).blocked){notice(quoteNote(evaluate(lastData)));revealNotice();return;}
       if(lastData && evaluate(lastData).short){formStatus("Za logotip je potrebno najmanje 50 zidnih kalendara ukupno. Dopunite izbor ili isključite štampu.","error");return;}
       if (!validateForm()) return;
       setSending(true);
       var confirmed = shownLines ? shownLines.slice() : null;   /* what this tab displayed when the customer clicked */
       inv.reload().then(function (data) {
         var view = evaluate(data);
+        if(view.excess){
+          setSending(false);
+          render(data);
+          notice("Porudžbina nije poslata. Stanje se promenilo. " + quoteNote(view));
+          revealNotice();
+          return;
+        }
         if(view.short){
           setSending(false);render(data);notice(quoteNote(view));revealNotice();return;
         }

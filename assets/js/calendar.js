@@ -140,6 +140,14 @@
     piece.kalPending = cancel;
     incoming.addEventListener("load", onLoad);
     incoming.addEventListener("error", onError);
+    // Layer A is reused for later sheets. Only the cover has a responsive source set.
+    if(!piece.cover && a.hasAttribute('srcset'))piece.cover={url:a.getAttribute('src'),sizes:a.sizes,set:a.srcset};
+    incoming.removeAttribute('srcset');
+    incoming.removeAttribute('sizes');
+    if(piece.cover && piece.cover.url===src){
+      incoming.sizes=piece.cover.sizes;
+      incoming.srcset=piece.cover.set;
+    }
     incoming.src = src;
 
     if (ready()) { finish(); return; }            /* synchronous cache hit */
@@ -190,7 +198,7 @@
     if (label) label.textContent = sheet;
     if (focusThumb) t.focus();
     if (!init) reveal(t);
-    window.setTimeout(function () { preload(index + 1); preload(index - 1); }, 250);
+    if(!init && !window.matchMedia("(max-width: 760px)").matches) window.setTimeout(function () { preload(index + 1); preload(index - 1); }, 250);
   }
 
   /* init: true marks the page-load selection — state, label and image only,

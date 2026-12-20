@@ -55,7 +55,9 @@
     launch.className='dg-launch dg-float';
     launch.textContent='Demo Group pomoćnik';
     launch.setAttribute('aria-haspopup','dialog');
-    document.body.append(launch);
+    const cartHeader=document.querySelector('[data-cart-page] .dg-direct');
+    if(cartHeader) {launch.style.position='static';cartHeader.append(launch)}
+    else document.body.append(launch);
     const bar=document.querySelector('.action-bar');
     let barLaunch;
     if(bar && bar.lastElementChild){
@@ -101,10 +103,7 @@
     function result(intent,p,group,n){
       pending={intent,p,group,n};
       if(intent==='stock' && p){
-        if(p.manualStatus==='rasprodato'){
-          say(title(p)+'\nTrenutno rasprodato.');
-          link('Pogledajte ostale modele',catalog);return;
-        }
+        if(p.manualStatus==='rasprodato' && unavailable(p,'plain',n))return;
         if(p.stock>0 && inv.arrivalText(p)){
           say(title(p)+arrivalNote(p)+(n?(n<=p.stock?'\nIma dovoljno za traženu količinu.':'\nZa veću količinu proverite rok sa nama.'):''));
           if(n>p.stock)team();return;
@@ -118,7 +117,7 @@
       }
 
       if(group>1){lastQuote=[];selected=p||null;pending=null;other();return}
-      if(p && !(p.stock>0)){say(p.name+' · '+(inv.arrivalText(p)||'Ovaj model trenutno nije dostupan.'));link('Ostali modeli',catalog);return}
+      if(unavailable(p,intent==='print'?'printed':'plain',n))return;
       if(group<0)group=0;
       if(n){showQuote([{quantity:n,product:p,group}],intent==='print'?'printed':'both');return}
       say((p?p.name+' · ':'')+(p||group===1?unitOffer(group):printInquiry)+'\n'+formatName[group]+' bez štampe · '+inv.formatPara(plainPrices[group])+' po komadu.\n'+minimum);
@@ -196,7 +195,24 @@
         explicit:!!(code||name||wall||group>=0),mode:printMode(segment)};
     }
 
+    function unavailable(p,mode,amount){
+      if(!p || (inv.orderable(data,p) && p.stock>0))return false;
+      lastQuote=[];pending=null;
+      const sold=p.manualStatus==='rasprodato'||p.stock===0;
+      say(title(p)+' — '+(sold?'trenutno rasprodato.':inv.arrivalText(p)||'Dostupnost proveravamo na upit.'));
+      const alt=products.find(q=>kind(q)<2 && kind(q)!==kind(p) && quoteName(q)===quoteName(p)
+        && q.stock>0 && inv.orderable(data,q));
+      if(alt){
+        const g=kind(alt);
+        const price=mode==='plain'?inv.formatPara(plainPrices[g])+' bez štampe':inv.formatPara(withLogo[g])+' sa logotipom';
+        say(alt.name+' · '+formatName[g]+' — na stanju '+alt.stock+' kom. '+
+            (amount>alt.stock?'Za veću količinu pošaljite upit.':price+' po komadu.'+(mode==='plain'?'':' Akcija traje do isteka zaliha. Minimum za štampu je 50 komada ukupno.')));
+        link('Pogledajte '+alt.name+' · '+formatName[g],new URL(alt.url,root).href);
+      }else link('Pogledajte ostale modele',catalog);
+      return true;
+    }
     function showQuote(lines,mode){
+      if(lines.length===1 && unavailable(lines[0].product,mode,lines[0].quantity))return;
       lastQuote=lines.map(l=>({...l})); lastMode=mode; pending=null;
       const walls=lines.filter(l=>l.group===0||l.group===1);
       if(!walls.length){lastQuote=[];selected=lines[0].product||null;pending=null;other();return}
@@ -492,13 +508,15 @@
         say('Pošaljite nam tekst, fotografiju ili logotip. Proverićemo šta je potrebno za pripremu i u ponudi navesti da li se dodatno naplaćuje. Izradu počinjemo tek kada odobrite prikaz.');team();return;
       }
       if(/akcij/.test(t)&&/traje|do kad|dokle|vazi/.test(t)){say(printInquiry+' '+minimum);return}
-      if(/akcij/.test(t)&&!/\d/.test(t)){say(printInquiry+' '+minimum);return}
-      const priceQuery=t.replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
+
+      const priceQuery=t.replace(/\b(?:akcijsk\w*|na akciji)\b/g,' ').replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
       const pricePart=quotePart(priceQuery,was?.group>=0?{product:was.p,group:was.group}:current?{product:current,group:kind(current)}:null);
       const qty=pricePart?.quantity;
       const priceGroup=pricePart?.group;
       const isPlain=printMode(t)==='plain';
       const priceAsked=/cen[aeu]|kost|koliko|kolik[ai]|ukupno|iznos|izadje/.test(t);
+      if(pricePart?.product && (priceAsked||printMode(t)||/akcij/.test(t)) && unavailable(pricePart.product,printMode(t),qty))return;
+      if(/akcij/.test(t)&&!/[0-9]/.test(t)&&!pricePart?.product){say(printInquiry+' '+minimum);return}
       if((priceGroup===1||priceGroup===0) && !/\b(?:dodaj|jos|ipak|promeni|izmeni)\b/.test(t) && (priceAsked||isPlain||asksTotal||printMode(t)||pricePart.explicit)
         && !/stanj|lager|dostup|ima li|rok|traje|dana|prazni|minimum|kombin|dostav|priprem/.test(t)
         && !(lastQuote.length&&!pricePart.explicit&&!asksTotal) && !(pricePart.hasNumber&&!qty)){
@@ -520,7 +538,8 @@
         const prod=pricePart.product;
         const titleText=prod?title(prod):types[priceGroup][0];
         const detail=qty>1&&qty<=100000?' Za '+qty+' kom. ukupno '+inv.formatPara(qty*amount):'';
-        if(printMode(t)!=='printed'){
+        if(printMode(t)==='printed' && priceGroup>=4 && !prod && !/\b(?:ii|1|2|prvi|drugi)\b/.test(t))say('Bez štampe: Stoni I '+inv.formatPara(plainPrices[5])+', Stoni II '+inv.formatPara(plainPrices[4])+' po komadu.');
+        else {
           say(titleText+' bez štampe · '+inv.formatPara(amount)+' po komadu.'+detail);
         }
         if(prod&&!inv.orderable(data,prod))say('Za dostupnost ovog modela javite se našem timu.');

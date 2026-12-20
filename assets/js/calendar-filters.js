@@ -194,7 +194,9 @@
       var alias = card.dataset.kalAlias || "";
       var skuEl = card.querySelector(".card__sku");
       var sku = skuEl ? skuEl.textContent.replace(/\D/g, "") : "";
-      var hayTokens = tokens(name + " " + year + " " + alias + " " + sku);
+      var wall=(card.getAttribute('href')||'').match(/-(4|7)-lista\/?$/);
+      var formatWords=wall ? " "+wall[1]+(wall[1]==="4"?" lista":" listova") : "";
+      var hayTokens = tokens(name + formatWords + " " + year + " " + alias + " " + sku);
       return {
         el: card,
         holiday: window.dgHolidaySkus.has(sku),
