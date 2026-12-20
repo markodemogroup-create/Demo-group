@@ -123,6 +123,11 @@
     window.dispatchEvent(new Event("dg:cart-change"));
   }
 
+  // The home picker reads a fresh copy without changing stored quantities.
+  window.dgCartQuantities = function () {
+    return new Map(readCart().map(function (l) { return [l.productId,l.quantity]; }));
+  };
+
   function cartCount() {
     return readCart().reduce(function (n, l) { return n + l.quantity; }, 0);
   }
@@ -337,7 +342,7 @@
     if(v.excess)return "Smanjite količinu na raspoloživo stanje ili pošaljite upit za veći tiraž.";
     if(v.blocked)return "Proverite dostupnost označenih artikala.";
     if(v.short)return "Za štampu logotipa potrebno je još "+v.short+" kom. do minimuma od 50. Možete kombinovati kalendare sa 7 listova i 4 lista.";
-    return (v.printed?"Izrada sa logotipom traje 3–4 dana. ":"")+deliveryText(v);
+    return (v.printed?"Izrada sa logotipom traje 3–4 dana od odobrenja prikaza. Kurirska dostava traje još jedan dan. ":"Kurirska dostava traje jedan dan od predaje paketa kuriru. ")+deliveryText(v);
   }
   // Preserve the requested amount for an inquiry. Never submit it as an order above stock.
   function stockWarning(entry, qty) {

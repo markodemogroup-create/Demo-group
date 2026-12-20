@@ -519,8 +519,8 @@
       const timingQuestion = /(?:koliko (?:dugo |dana )?(?:traje|treba|se ceka)|za koliko|koliko dana|\brok\b|kad[a]? .*(?:stiz|dostav|isporu|dobijam)|dan[ae]? posle izrade)/.test(t);
       const sameAsPrinting = /(?:isto|razlik|ukljuc|uracun|ulazi|racuna).*(?:izrad|dostav|isporu)|(?:izrad|dostav|isporu).*(?:isto|razlik|ukljuc|uracun|ulazi|racuna)/.test(t);
       if((timingQuestion && /dostav|isporu|kurir|stize paket|stizu kalendar/.test(t) || sameAsPrinting) && !/besplat|cena|postarin|kosta|olovk|upaljac|rokovnik|fascikl|flajer|ambalaz/.test(t)){
-        const extra=/bez (?:stamp|logo)|blanko/.test(t)?'': ' '+printing+' Dostava se računa posebno.';
-        say(transit+extra);
+        const extra=/bez (?:stamp|logo)|blanko/.test(t)?'': ' '+printing;
+        say(transit+extra+' '+shipping);
         return;
       }
       const priceQuery=t.replace(/\b(?:akcijsk\w*|na akciji)\b/g,' ').replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
