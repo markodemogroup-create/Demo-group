@@ -3,7 +3,7 @@
   const inv = window.dgInventory;
   if (!inv) return;
   const root = inv.rootUrl;
-  const catalog = new URL('kalendari/index.html', root).href;
+  const catalog = new URL('kalendari/', root).href;
   const box = document.querySelector('[data-commerce]');
   const form = document.querySelector('form[data-kal-filter]');
   const heading = document.querySelector('.kal-cat-hero--hub h1');
@@ -43,7 +43,7 @@
     const shipping = 'Preko 12.000 dinara dostava je besplatna. Do tog iznosa trošak dostave navodimo u ponudi.';
     const printInquiry = 'Kalendar sa 7 listova i štampom logotipa košta 135 din. po komadu. Izrada traje 3–4 dana.';
     const minimum = 'Minimalna količina sa logotipom je 50 kalendara ukupno. Možete kombinovati različite modele, recimo 30 komada jednog i 20 drugog.';
-    const faq = ['Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
+    const faq = ['Kako da platim?','Kako odobravam izgled pre štampe?','Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
     const launch = document.createElement('button');
     launch.type='button';
     launch.className='dg-launch dg-float';
@@ -112,13 +112,13 @@
       }
 
       if(group>0){lastQuote=[];selected=p||null;pending=null;other();return}
-      if(p && !(p.stock>0)){say(p.name+' · Ovaj model trenutno nije dostupan.');link('Ostali modeli',catalog);return}
+      if(p && !(p.stock>0)){say(p.name+' · '+(inv.arrivalText(p)||'Ovaj model trenutno nije dostupan.'));link('Ostali modeli',catalog);return}
       if(n){showQuote([{quantity:n,product:p,group:0}],intent==='print'?'printed':'both');return}
       say((p?p.name+' · ':'')+printInquiry+'\nBez štampe 114 din. po komadu.\n'+minimum);
       pending={intent:'price',p,group:0};
     }
     function other(){
-      say('Za ostale vrste kalendara prvo proveravamo dostupnost. Pošaljite nam model, količinu i logotip ako želite štampu.');
+      say('Za ostale vrste kalendara cenu sa logotipom dajemo na upit. Pošaljite nam model i količinu da proverimo dostupnost i pripremimo ponudu.');
       team();
     }
 
@@ -209,7 +209,7 @@
       }
       const issues=[...requested].filter(([p,n])=>p.stock<n||!(p.stock>0)||!inv.orderable(data,p));
       if(issues.length){lastQuote=[];
-        for(const [p] of issues)append('strong',p.name+' · '+(p.stock>0?'na stanju '+p.stock+' kom.':'trenutno rasprodato.'),'',card);
+        for(const [p] of issues)append('strong',p.name+' · '+(p.stock>0?'na stanju '+p.stock+' kom.':inv.arrivalText(p)||'trenutno rasprodato.'),'',card);
         append('div','Izaberite drugi motiv ili nam se javite radi provere.','quote-note',card);
         link('Pogledajte ostale modele',catalog);team();scrollQuote(card);return;
       }
@@ -470,6 +470,39 @@
         (_,series)=>series.startsWith('dvoj')?'stoni ii':'stoni');
       const was=pending;pending=null;
       const context=was?.p||selected||current;
+      if(/\bp\W*d\W*v\b|konacn\w* (?:cen|iznos)/.test(t)){
+        say('Za potvrdu konačnog iznosa pošaljite nam model, količinu i podatak da li želite štampu logotipa.');team();return;
+      }
+      if(/\b(?:placa|plati|uplat|avans|predracun|pouzec|kartic|placen)|kako.*plat\b|kad.*javlja/.test(t)){
+        say('Na sajtu nema online plaćanja. Javićemo vam se najkasnije sledećeg radnog dana nakon porudžbine. Tada dogovaramo način plaćanja i potvrđujemo količinu, rok i konačan iznos.');return;
+      }
+      const approval="Ako nemate pripremu, uradićemo je za vas. Šaljemo vam prikaz proizvoda i počinjemo izradu tek kada ga odobrite.";
+      const leadTime="Rok brendiranja zavisi od proizvoda, vrste štampe i toga da li imate gotovu pripremu. Ako nemate pripremu, uradićemo je za vas. Šaljemo vam prikaz proizvoda i počinjemo izradu tek kada ga odobrite.";
+      const services=[
+        [/fascikl|fascikal/,'Fascikle','fascikle','tiraž, format, papir i doradu'],
+        [/flajer|letak|letk|letac/,'Flajeri i letci','flajeri','tiraž, format, papir i broj strana za štampu'],
+        [/knjig|knjiz|monograf/,'Knjige i monografije','knjige-i-monografije','tiraž, format, broj strana i povez'],
+        [/ambalaz|kutij/,'Ambalaža i kutije','ambalaza-i-kutije','količinu, dimenzije i namenu'],
+        [/casopis|brosur|stamp\w* (?:vas\w* |nas\w* )?katalog|katalog\w* (?:za |na )?stamp|kataloge\b.*(?:radite|stampate)/,'Katalozi i časopisi','katalozi-i-casopisi','tiraž, format, broj strana i povez'],
+        [/korporativn|vizit|memorandum/,'Korporativna štampa','korporativna-stampa','vrstu proizvoda, format i tiraž'],
+        [/majic|tekstil|dukseric/,'Štampa na tekstilu','stampa-na-tekstilu','vrstu tekstila, količinu, boju i poziciju štampe'],
+        [/gravur|gravir/,'Laserska gravura','gravura','predmet, materijal, broj komada i dimenzije gravure'],
+        [/digitaln\w* stamp/,'Digitalna štampa','digitalna-stampa','format, podlogu i broj komada'],
+        [/of+set/,'Ofset štampa','offset-stampa','tiraž, format, vrstu papira i doradu'],
+        [/blokov|blokic|rokovnic|rokovn.*(?:po meri|blok)/,'Rokovnici i blokovi','rokovnici-i-blokovi','model, format, količinu i željenu doradu'],
+        [/promotivn\w* proizvod/,'Promotivni proizvodi','promotivni-proizvodi','model, boju, količinu i poziciju logotipa']
+      ];
+      const service=services.find(([re])=>re.test(t));
+      if(service && !/kalendar/.test(t)){
+        lastQuote=[];stockChoices=[];
+        const [,label,path,details]=service;
+        say(label+' · Cena na upit. Pošaljite nam '+details+' i željeni rok. Ponudu šaljemo najkasnije sledećeg radnog dana po prijemu svih podataka.');
+        say(approval);
+        link('Zatražite ponudu · '+label,new URL(path+'/#upit',root).href);return;
+      }
+      if(/odobri|odobra|prikaz.*stamp|izgled.*stamp|probni otisak/.test(t)){
+        say(approval);return;
+      }
       const promo=[
         [/\bolov(?:k|ak)|\bhemijsk/,'Olovke','kategorija/olovke'],
         [/\b(?:rokovni[kc]|notes|agend)/,'Notesi i rokovnici','kategorija/kancelarija/notesi-i-agende'],
@@ -480,7 +513,7 @@
       if((promo.length||/demo\s*shop|(?:reklamn|promotivn).*materijal|poslovn.*poklon/.test(t))&&!/kalendar|ikon[eau]|srbija/.test(t)){
         lastQuote=[];stockChoices=[];
         const plain=/bez (?:stamp|logo)|blanko/.test(t);
-        say(plain?'Roba bez štampe se isporučuje za jedan radni dan.':'Za cenu sa štampom pošaljite model, količinu i logotip. Pomažemo oko pripreme. Brendiranje traje 5–7 dana.');
+        say(plain?'Roba bez štampe se isporučuje za jedan radni dan.':'Za ponudu pošaljite model, boju, količinu i logotip ako ga imate. '+leadTime);
         if(!promo.length)link('Reklamni materijal · DemoShop','https://demoshop.rs/');
         for(const [,title,path] of promo)link(title+' · DemoShop','https://demoshop.rs/'+path);
         if(promo.length){
@@ -496,6 +529,7 @@
         }
         bottom();return;
       }
+      if(/brendir/.test(t)&&!/kalendar|ikon|srbija/.test(t)){say(leadTime);return}
       const simpleWords=t.replace(/[?.!,]/g,' ').trim().split(/\s+/);
       const shortQuestion=simpleWords.every(w=>/^(?:za|sa|bez|koliko|kosta|je|mi|treba|cena|kalendara?|jedan|stamp\w*|kom\w*|logo\w*|\d+)$/.test(w));
       if(!lastQuote.length && context && !/\b(?:7|4|12)\s*list|sedmol|stoni|trodel|poslovn|\b400\s?\d{3}/.test(t)
@@ -516,9 +550,9 @@
       if(/do kad|poslednj.*rok/.test(t)){say('Kalendare za 2027. možete poručiti do 20. januara 2027.');return}
       if(/ponud/.test(t)&&/kada|kad |brzo|rok|koliko|salje/.test(t)){say('Pošaljite proizvod, količinu, rok i logotip za štampu. Ponudu šaljemo najkasnije sledećeg radnog dana po prijemu svih podataka.');return}
       if(/rok\b|isporuk.*bez (?:stamp|logo)|koliko.*(?:traje|dana)|kad.*(?:stiz|gotov|salje|isporuk)|vreme izrade/.test(t)){
-        say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?'Brendiranje reklamnog materijala traje 5–7 dana.':'Izrada kalendara sa logotipom traje 3–4 dana. Za robu bez štampe rok isporuke je jedan radni dan.');return
+        say(/bez (?:stamp|logo)|blanko/.test(t)?'Roba bez štampe se isporučuje za jedan radni dan.':/brendir|reklamn|olovk|upaljac|solj|notes|rokovnik/.test(t)?leadTime:'Izrada kalendara sa logotipom traje 3–4 dana. Za robu bez štampe rok isporuke je jedan radni dan.');return
       }
-      if(/priprem|fajl/.test(t)){say('Pomažemo oko pripreme. Pošaljite nam logotip i željenu količinu.');team();return}
+      if(/priprem|fajl/.test(t)){say(approval+' Pošaljite nam željenu količinu i logotip ako ga imate.');team();return}
       if(!lastQuote.length&&!/\d/.test(t)&&/^(?:koliko (?:je|kosta) |cena )?(?:kalendar[a]? )?(?:sa|bez) (?:stamp\w*|logo\w*)[.?! ]*$/.test(t)){
         say(printMode(t)==='plain'?'Kalendar sa 7 listova bez štampe košta 114 din. po komadu.':printInquiry+' '+minimum);pending={group:0,intent:'price'};return
       }
@@ -634,7 +668,7 @@
     function sendMessage(){
       const message=input.value.trim();
       if(!message)return;
-      say(/p\W*d\W*v/i.test(norm(message))?'Pitanje za naš tim':message,true);
+      say(message,true);
       reply(message);
       input.value='';
     }
