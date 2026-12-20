@@ -310,6 +310,8 @@
                          re-ask for confirmation of the newly displayed amount
        out.blocked       a line that cannot be ordered at all
      Nothing is written here; commit(view) persists what was rendered. All money in para. */
+  // Keep the original "seven" key so saved logo selections survive site updates.
+  // For both wall formats the product id determines the actual price.
   function printedCount(line){
     if(line.quote!=="seven" || !Number.isSafeInteger(line.printed))return 0;
     return Math.min(Math.max(0,line.printed),line.quantity);
@@ -318,10 +320,10 @@
     return !printedCount(line) && Number.isSafeInteger(line.pausedPrint)?Math.max(0,Math.min(line.quantity,line.pausedPrint)):0;
   }
   function eligible(id,entry,data) {
-    return /-7-lista$/.test(id) && entry && entry.stock > 0 && inv.orderable(data,entry);
+    return !!inv.logoPricePara(id) && entry && entry.stock > 0 && inv.orderable(data,entry);
   }
   function unitOf(row){
-    var plain=net(row.pricePara), printed=inv.formatPara(inv.rates.logo7)+" sa logotipom";
+    var plain=net(row.pricePara), printed=inv.formatPara(inv.logoPricePara(row.id))+" sa logotipom";
     if(!row.printed)return plain;
     if(row.printed===row.quantity)return printed;
     return row.printed+" × "+printed+" + "+(row.quantity-row.printed)+" × "+plain;
@@ -333,7 +335,7 @@
   }
   function quoteNote(v){
     if(v.blocked)return "Proverite dostupnost označenih artikala.";
-    if(v.short)return "Za štampu logotipa potrebno je još "+v.short+" kom. do minimuma od 50. Možete kombinovati motive sa 7 listova.";
+    if(v.short)return "Za štampu logotipa potrebno je još "+v.short+" kom. do minimuma od 50. Možete kombinovati kalendare sa 7 listova i 4 lista.";
     return (v.printed?"Izrada sa logotipom traje 3–4 dana. ":"")+deliveryText(v);
   }
   function evaluate(data) {
@@ -383,7 +385,7 @@
         row.canPrint=eligible(row.id,entry,data);
         row.printed=row.canPrint?Math.min(row.quantity,printedCount(l)):0;
         row.paused=row.canPrint?Math.min(row.quantity,pausedCount(l)):0;
-        row.subtotalPara=row.printed*inv.rates.logo7+(row.quantity-row.printed)*row.pricePara;
+        row.subtotalPara=row.printed*inv.logoPricePara(row.id)+(row.quantity-row.printed)*row.pricePara;
         out.totalPara+=row.subtotalPara;
         out.printed+=row.printed;
         out.paused+=row.paused;
@@ -716,15 +718,17 @@
         ink=el("input");ink.type="checkbox";
         var prior=lineFor(readCart(),id);
         ink.checked=prior ? printedCount(prior)>0 : entry.stock>=50;
-        choose.append(ink,el("span",null,"Sa logotipom · 135 din. po komadu"));
+        var logoLabel=el("span");
+        inv.showLogoPrice(logoLabel,id);
+        choose.append(ink,logoLabel);
         box.append(choose);
       }
-      var priceRow = el("p", "kal-buy__price", inv.formatMoney(price));
+      var priceRow = el("p", "kal-buy__price", inv.dualPrice(id,entry));
       var unit = el("small", null, " bez štampe po komadu");    /* owner decision 2026-10-06: no basis wording beside the main price */
       priceRow.appendChild(unit);
       box.appendChild(priceRow);
       /* the list price never includes the imprint — said right beside the price, above the purchase controls */
-      box.appendChild(el("p","kal-buy__note",canPrint?"Minimum za štampu je 50 komada. Možete kombinovati motive sa 7 listova.":"Za cenu štampe pošaljite upit."));
+      box.appendChild(el("p","kal-buy__note",canPrint?"Minimum za štampu je 50 komada. Možete kombinovati kalendare sa 7 listova i 4 lista.":"Za cenu štampe pošaljite upit."));
       box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
       /* the confirmation sentence is shown once per page — in the availability panel above (calendar-inventory.js) */
 
@@ -1086,7 +1090,7 @@
   var option = form && form.querySelector('[name="Uštampavanje"]');
   function syncItemInk(ref,row){
     ref.print.checked=row.printed>0;
-    ref.printLabel.textContent="Sa logotipom"+(row.printed && row.printed<row.quantity?" · "+row.printed+" od "+row.quantity+" kom.":row.printed?"":" · 135 din./kom.");
+    ref.printLabel.textContent="Sa logotipom"+(row.printed && row.printed<row.quantity?" · "+row.printed+" od "+row.quantity+" kom.":row.printed?"":" · "+inv.formatPara(inv.logoPricePara(row.id))+"/kom.");
   }
   // The summary switch pauses and restores only the customer's selection.
   // An item explicitly switched off cannot be reactivated by that shortcut.
@@ -1122,7 +1126,7 @@
       else if(option.dataset.seven==="1")option.checked=false;
       option.dataset.seven=seven?"1":"0";
       option.closest("label").hidden=seven && !view.printed && !view.paused;
-      option.nextElementSibling.textContent=seven?"Štampa logotipa na izabranim motivima ("+(view.printed||view.paused)+" kom.).":"Želim posebnu ponudu za štampu logotipa. Cena štampe nije uključena u zbir.";
+      option.nextElementSibling.textContent=seven?"Štampa logotipa na izabranim motivima ("+view.printed+" kom.).":"Želim posebnu ponudu za štampu logotipa. Cena štampe nije uključena u zbir.";
       var logo=document.getElementById("dg-logo");logo.hidden=!option.checked;
       logo.querySelector("input").disabled=!option.checked;
     }
@@ -1177,11 +1181,11 @@
           var label=el("label","dg-ink"),check=el("input");check.type="checkbox";check.checked=!!view.printed;
           check.setAttribute("data-focus-key","summary:print");
           check.disabled=!!sending;
-          label.append(check,el("span",null,"Logotip na izabranim motivima · "+(view.printed||view.paused)+" kom."));
+          label.append(check,el("span",null,"Logotip na izabranim motivima · "+view.printed+" kom."));
           check.addEventListener("change",function(){chooseLogo(check.checked)});
           summaryEl.appendChild(label);
         }
-        summaryEl.appendChild(el("p","cart-summary__note","Štampu birate uz svaki motiv sa 7 listova. Minimum je ukupno 50 komada sa logotipom."));
+        summaryEl.appendChild(el("p","cart-summary__note","Za štampu kombinujte kalendare sa 7 listova i 4 lista. Minimum je ukupno 50 komada sa logotipom."));
       }
       var amount=el("p","cart-summary__row cart-summary__row--total");
       amount.append(el("span",null,view.short?"Potrebna dopuna":"Ukupno"),el("b",null,totalOf(view)));
@@ -1195,7 +1199,7 @@
       summaryEl.appendChild(pay);
 
       var go = el("a", "btn btn--block cart-summary__go", "Nastavite ka porudžbini");
-      go.href = view.short ? rootUrl+"kalendari/7-lista/" : "#porudzbina";
+      go.href = view.short ? rootUrl+"kalendari/" : "#porudzbina";
       if(view.short)go.textContent="Dodajte još motiva";
       summaryEl.appendChild(go);
       var back = el("a", "cart-summary__back", "Nastavite kupovinu");
@@ -1275,7 +1279,7 @@
     out.push("");
     out.push("Ukupno komada: " + view.units);
     out.push("Ukupno: "+totalOf(view));
-    out.push("Uštampavanje logotipa: " + (view.printed?view.printed+" kom. sa 7 listova, ostalo bez štampe":fieldValue("Uštampavanje")));
+    out.push("Uštampavanje logotipa: " + (view.printed?view.printed+" kom. sa logotipom, ostalo bez štampe":fieldValue("Uštampavanje")));
     if(view.printed)out.push("Izrada sa logotipom 3–4 dana.");
     if(fieldValue("Link do logotipa")&&option.checked)out.push("Logotip: "+fieldValue("Link do logotipa"));
     if(isDelivery())out.push(deliveryText(view));
@@ -1463,7 +1467,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();                        /* always: validate stock first, then send ourselves */
       if (sending) return;
-      if(lastData && evaluate(lastData).short){formStatus("Za logotip je potrebno najmanje 50 kalendara sa 7 listova. Dopunite izbor ili isključite štampu.","error");return;}
+      if(lastData && evaluate(lastData).short){formStatus("Za logotip je potrebno najmanje 50 zidnih kalendara ukupno. Dopunite izbor ili isključite štampu.","error");return;}
       if (!validateForm()) return;
       setSending(true);
       var confirmed = shownLines ? shownLines.slice() : null;   /* what this tab displayed when the customer clicked */
