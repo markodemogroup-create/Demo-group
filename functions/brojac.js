@@ -1,6 +1,6 @@
 // Cloudflare Pages. No public read endpoint. Daily counts in D1 when DG_STATS is bound.
 // Without D1, the event names are available in the Pages Function logs.
-const names=new Set(['obracun','priprema_upita','poziv','viber','whatsapp','email','porudzbina','upit_potvrda']);
+const names=new Set(['obracun','priprema_upita','poziv','viber','whatsapp','email','porudzbina','upit_potvrda','korpa_otvorena','korpa_dodato','porudzbina_pocela','izvor_instagram','izvor_facebook','izvor_google','izvor_demoshop']);
 export async function onRequest({request,env}){
   const empty=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
   if(request.method!=='POST')return empty(405);

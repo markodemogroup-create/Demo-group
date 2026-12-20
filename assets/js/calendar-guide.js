@@ -46,8 +46,8 @@
     const shipping = 'Preko 12.000 dinara dostava je besplatna. Do tog iznosa trošak dostave navodimo u ponudi.';
     const withLogo=[rates.logo7,rates.logo4];
     const formatName=['7 listova','4 lista'];
-    const unitOffer=g=>(g===0?'Akcija · ':'')+formatName[g]+' sa logotipom · '+inv.formatPara(withLogo[g])+' po komadu.';
-    const printInquiry=unitOffer(0)+' '+unitOffer(1)+' Izrada traje 3–4 dana.';
+    const unitOffer=g=>'Akcija · '+formatName[g]+' sa logotipom · '+inv.formatPara(withLogo[g])+' po komadu.';
+    const printInquiry=unitOffer(0)+' '+unitOffer(1)+' Akcija traje do isteka zaliha. Izrada traje 3–4 dana.';
     const minimum = 'Minimalna količina sa logotipom je 50 kalendara ukupno. Možete kombinovati motive i formate, recimo 30 kalendara sa 7 listova i 20 sa 4 lista.';
     const faq = ['Kako da platim?','Kako odobravam izgled pre štampe?','Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
     const launch = document.createElement('button');
@@ -232,7 +232,7 @@
       if(ok){
         append('strong',(mode==='mixed'?'Ukupno · ':'Sa štampom · ')+inv.formatPara(sum),'',card);
         const offers=groups.filter(g=>walls.some(l=>l.group===g&&(mode!=='mixed'||l.mode==='printed'))).map(unitOffer);
-        append('div',offers.join(' ')+' Izrada 3–4 dana.','quote-note',card);
+        append('div',offers.join(' ')+' Akcija traje do isteka zaliha. Izrada 3–4 dana.','quote-note',card);
       }
       if(mode==='plain'||mode==='both'){
         append(mode==='plain'?'strong':'div','Bez štampe · '+inv.formatPara(plainTotal)+(groups.length===1?' ('+total+' × '+inv.formatPara(plainPrices[groups[0]])+')':''),'quote-note',card);
@@ -484,6 +484,14 @@
       const context=was?.p||selected||current;
       const finalNote='Konačan iznos sa dostavom i rok potvrđujemo najkasnije sledećeg radnog dana nakon prijema upita ili porudžbine.';
       const asksTotal=/\bp\W*d\W*v\b|\bkonac\w*|\b(?:iznos|racun)\b|\bkoliko (?:je )?(?:to )?ukupno\b/.test(t);
+      if(/gde (?:se )?(?:nalazite|ste|vas|mogu da vas)|lokacij|vasa adresa|adres[au] (?:stamp|firm|radnj)|^adresa\b|kako (?:da )?(?:dodjem|stignem) do vas|radn[oia] vrem|kada radite|kad radite|do (?:kada?|koliko|kojih)(?: sati)? (?:ste otvoreni|radite)|od koliko (?:sati )?radite|otvoreni|radite li (?:subot|nedelj)|da li radite (?:subot|nedelj)/.test(t) && !/akcij|porudzbin|dostav|rok isporuk/.test(t)){
+        say('Demo Group, Janka Veselinovića 30, 15000 Šabac. Radimo od ponedeljka do petka od 08:00 do 16:00.');
+        link('Pogledajte na mapi','https://www.google.com/maps/search/?api=1&query=Janka%20Veselinovi%C4%87a%2030%2C%20%C5%A0abac');return;
+      }
+      if(/priprem/.test(t)&&/naplac|doplac|placa|cena|kosta|besplat|gratis/.test(t)){
+        say('Pošaljite nam tekst, fotografiju ili logotip. Proverićemo šta je potrebno za pripremu i u ponudi navesti da li se dodatno naplaćuje. Izradu počinjemo tek kada odobrite prikaz.');team();return;
+      }
+      if(/akcij/.test(t)&&/traje|do kad|dokle|vazi/.test(t)){say(printInquiry+' '+minimum);return}
       if(/akcij/.test(t)&&!/\d/.test(t)){say(printInquiry+' '+minimum);return}
       const priceQuery=t.replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
       const pricePart=quotePart(priceQuery,was?.group>=0?{product:was.p,group:was.group}:current?{product:current,group:kind(current)}:null);
@@ -499,7 +507,7 @@
           showQuote([pricePart],mode||(asksTotal&&qty>=50?'printed':'both'));
         }else if(!pricePart.hasNumber){
           const prefix=prod?prod.name+' · ':'';
-          if(mode!=='plain')say(prefix+unitOffer(priceGroup)+' '+minimum);
+          if(mode!=='plain')say(prefix+unitOffer(priceGroup)+' Akcija traje do isteka zaliha. '+minimum);
           if(mode!=='printed')say(prefix+formatName[priceGroup]+' bez štampe · '+inv.formatPara(plainPrices[priceGroup])+' po komadu.');
           if(prod&&!inv.orderable(data,prod))say('Za dostupnost ovog modela javite se našem timu.');
           lastQuote=[];pending={intent:'price',p:prod,group:priceGroup};
