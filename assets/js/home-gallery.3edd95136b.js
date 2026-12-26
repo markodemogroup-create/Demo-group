@@ -39,7 +39,7 @@
       el('div',copy,'stock','Na stanju · '+stock+' kom.');
       inv.showLogoPrice(el('div',copy,'dg-logo-price'),id);
       const price=el('div',copy,'base');
-      el('b',price,'',inv.dualPrice(id,p));price.append(' ');el('span',price,'dg-price-detail','bez štampe');
+      inv.showPlainPrice(price,id,p);price.append(' ');el('span',price,'dg-price-detail','bez štampe');
       const badge=el('strong',copy,'dg-in-cart');
       badge.id='in-cart-'+id;
       badge.hidden=true;

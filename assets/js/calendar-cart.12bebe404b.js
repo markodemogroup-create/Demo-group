@@ -741,13 +741,16 @@
         choose.append(ink,logoLabel);
         box.append(choose);
       }
-      var priceRow = el("p", "kal-buy__price", inv.dualPrice(id,entry));
-      var unit = el("small", null, " bez štampe po komadu");    /* owner decision 2026-10-06: no basis wording beside the main price */
-      priceRow.appendChild(unit);
-      box.appendChild(priceRow);
-      /* the list price never includes the imprint — said right beside the price, above the purchase controls */
-      box.appendChild(el("p","kal-buy__note",canPrint?"Akcija traje do isteka zaliha. Minimum za štampu je 50 komada. Možete kombinovati kalendare sa 7 listova i 4 lista.":"Za cenu štampe pošaljite upit."));
-      box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
+      if (key !== "rasprodato") {
+        var priceRow = el("p", "kal-buy__price");
+        inv.showPlainPrice(priceRow,id,entry);
+        priceRow.appendChild(el("small", null, " bez štampe po komadu"));
+        box.appendChild(priceRow);
+        var promoNote=inv.onSale(entry)?"Akcija traje do isteka zaliha. Popust važi samo za kalendar. ":"";
+        var printNote=canPrint?"Štampa logotipa od 50 komada ukupno. Možete kombinovati 7 listova i 4 lista.":"Za cenu štampe pošaljite upit.";
+        box.appendChild(el("p","kal-buy__note",promoNote+printNote));
+        box.appendChild(el("p", "kal-buy__note", shippingNote(data)));
+      }
       /* the confirmation sentence is shown once per page — in the availability panel above (calendar-inventory.js) */
 
       if (inv.orderable(data, entry) && inv.cartPricePara(id,entry)) {
@@ -1268,7 +1271,10 @@
           check.addEventListener("change",function(){chooseLogo(check.checked)});
           summaryEl.appendChild(label);
         }
-        summaryEl.appendChild(el("p","cart-summary__note","Akcija traje do isteka zaliha. Za logotip kombinujte 7 listova i 4 lista do ukupno 50 komada ili više."));
+        summaryEl.appendChild(el("p","cart-summary__note","Za logotip kombinujte 7 listova i 4 lista do ukupno 50 komada ili više."));
+      }
+      if(view.rows.some(function(row){return row.available && inv.onSale(row.entry)})){
+        summaryEl.appendChild(el("p","cart-summary__note","Popust od 60% na kalendare je uračunat. Štampa se obračunava po redovnoj ceni. Akcija traje do isteka zaliha."));
       }
       var amount=el("p","cart-summary__row cart-summary__row--total");
       amount.append(el("span",null,view.short?"Potrebna dopuna":"Ukupno"),el("b",null,totalOf(view)));

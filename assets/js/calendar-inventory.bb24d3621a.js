@@ -88,10 +88,10 @@
   }
 
   var nf;
-  try { nf = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); } catch (e) { nf = null; }
+  try { nf = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 2, maximumFractionDigits: 3 }); } catch (e) { nf = null; }
   var currencyCode = "EUR";
   function formatMoney(n) {
-    var s = nf ? nf.format(n) : (Math.round(n * 100) / 100).toFixed(2).replace(".", ",");
+    var s = nf ? nf.format(n) : n.toFixed(3).replace(/0$/, "").replace(".", ",");
     return s + " " + currencyCode;
   }
 
@@ -155,7 +155,10 @@
   }
 
   function priceFor(data, entry) {
-    return sellable(data, entry) ? entry.price : null;
+    return sellable(data,entry) ? euroPrice(entry) : null;
+  }
+  function euroPrice(entry){
+    return onSale(entry) ? Math.round(entry.price * 1000 * (100 - salePercent) / 100) / 1000 : entry.price;
   }
 
   function hasPositiveStock(entry) {
@@ -201,6 +204,7 @@
           if (typeof p.url==="string") p.url=p.url.replace(/\/index\.html$/, "/");
         });
         currencyCode = currency(data);
+        applyPromotion(data.config.promotion);
         return data;
       });
     }
@@ -208,8 +212,24 @@
   }
 
   // Fixed RSD prices, in para. Catalogue prices in EUR remain independent.
-  var rates = Object.freeze({wall7:11400,wall4:8000,desk1:9040,desk2:11100,business12:11400,three:13500,logo7:13500,logo4:10000});
+  var regularRates = Object.freeze({wall7:11400,wall4:8000,desk1:9040,desk2:11100,business12:11400,three:13500,logo7:13500,logo4:10000});
+  var rates = regularRates, salePercent = 0;
+  function applyPromotion(promo) {
+    var next = Object.assign({}, regularRates);
+    salePercent = promo ? promo.percent : 0;
+    if (promo) Object.keys(promo.groups).forEach(function (key) {
+      var group = promo.groups[key];
+      next[key] = Math.round(group.regularPara * (100 - salePercent) / 100);
+      if (key === "wall7") next.logo7 = next[key] + group.printPara;
+      if (key === "wall4") next.logo4 = next[key] + group.printPara;
+    });
+    rates = window.dgInventory.rates = Object.freeze(next);
+  }
+  function onSale(entry) {
+    return !!(salePercent && entry && entry.saleGroup && hasPositiveStock(entry) && entry.manualStatus !== "rasprodato");
+  }
   function cartPricePara(id,entry){
+    if (entry && entry.saleGroup && !onSale(entry)) return regularRates[entry.saleGroup];
     if(!entry)return null;
     if(entry.type==="zidni" && /-7-lista$/.test(id))return rates.wall7;
     if(entry.type==="zidni" && /-4-lista$/.test(id))return rates.wall4;
@@ -224,26 +244,32 @@
     return null;
   }
   function showLogoPrice(node, id){
-    if (logoPricePara(id)){
-      var badge=document.createElement("span");
-      badge.className="dg-sale";
-      badge.textContent="Akcija";
-      node.append(badge," ");
-    }
     var detail=document.createElement("span");
     detail.className="dg-price-detail";
     detail.textContent="sa logotipom";
     node.append(formatPara(logoPricePara(id))," ",detail);
   }
+  // Attach the discount to the base price only. Logo printing is never discounted.
+  function showPlainPrice(node,id,entry){
+    if(onSale(entry)){
+      var tag=document.createElement("span");
+      tag.className="dg-sale";
+      tag.textContent="−"+salePercent+"%";
+      var before=document.createElement("del");
+      before.textContent=formatPara(regularRates[entry.saleGroup]);
+      node.append(tag," ",before," ",document.createElement("br"));
+    }
+    node.append(dualPrice(id,entry));
+  }
   function dualPrice(id,entry){
-    return formatPara(cartPricePara(id,entry))+" · "+formatMoney(entry.price);
+    return formatPara(cartPricePara(id,entry))+" · "+formatMoney(euroPrice(entry));
   }
   function formatPara(n){
     var whole=String(Math.floor(n/100)).replace(/\B(?=(\d{3})+(?!\d))/g,".");
     return whole+(n%100?","+String(n%100).padStart(2,"0"):"")+" din.";
   }
   window.dgInventory = {
-    rates:rates, logoPricePara:logoPricePara, showLogoPrice:showLogoPrice, dualPrice:dualPrice, cartPricePara:cartPricePara, formatPara:formatPara,
+    rates:rates, onSale:onSale, showPlainPrice:showPlainPrice, logoPricePara:logoPricePara, showLogoPrice:showLogoPrice, dualPrice:dualPrice, cartPricePara:cartPricePara, formatPara:formatPara,
     load: load, statusFor: statusFor, sellable: sellable, orderable: orderable, stockKnown: stockKnown,
     priceFor: priceFor, formatMoney: formatMoney, formatDate: formatDate, mode: mode, currency: currency, priceBasis: priceBasis,
     confirmNote: CONFIRM_NOTE, arrivalText: arrivalText, pastArrival: pastArrival,
@@ -281,14 +307,15 @@
     el.hidden = false;
 
     var price = priceFor(data, entry);
-    if (price !== null && !el.parentNode.querySelector(".card-price")) {
+    if (price !== null && key !== "rasprodato" && !el.parentNode.querySelector(".card-price")) {
       var pe = document.createElement("span");
       pe.className = "card-price";
       var logo = logoPricePara(el.dataset.productId) && orderable(data,entry) && hasPositiveStock(entry);
       var plainLabel=document.createElement("span");
       plainLabel.className="dg-price-detail";
       plainLabel.textContent="bez štampe";
-      pe.append(dualPrice(el.dataset.productId,entry)," ",plainLabel);
+      showPlainPrice(pe,el.dataset.productId,entry);
+      pe.append(" ",plainLabel);
       if(logo){
         var badge=document.createElement("span");
         badge.className="dg-logo-price";
@@ -363,6 +390,9 @@
       try { info = JSON.parse(node.textContent); } catch (_) { return; }
       if (info["@type"] !== "Product" || !info.offers || info.sku !== product.sku) return;
       info.offers.availability = "https://schema.org/" + (orderable(data, product) ? "InStock" : "OutOfStock");
+      var amount = (cartPricePara(panel.dataset.productId,product)/100).toFixed(2);
+      info.offers.price = amount;
+      if(info.offers.priceSpecification) info.offers.priceSpecification.price = amount;
       node.textContent = JSON.stringify(info);
     });
     var thr = threshold(data);

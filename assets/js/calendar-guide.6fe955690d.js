@@ -46,8 +46,9 @@
     const shipping = 'Preko 12.000 dinara dostava je besplatna. Do tog iznosa trošak dostave navodimo u ponudi.';
     const withLogo=[rates.logo7,rates.logo4];
     const formatName=['7 listova','4 lista'];
-    const unitOffer=g=>'Akcija · '+formatName[g]+' sa logotipom · '+inv.formatPara(withLogo[g])+' po komadu.';
-    const printInquiry=unitOffer(0)+' '+unitOffer(1)+' Akcija traje do isteka zaliha. Izrada traje 3–4 dana.';
+    const unitOffer=g=>formatName[g]+' sa logotipom · '+inv.formatPara(withLogo[g])+' po komadu.';
+    const saleInfo='Popust je 60% na zidne i stone kalendare na stanju. Štampa se obračunava po redovnoj ceni. Akcija traje do isteka zaliha.';
+    const printInquiry=unitOffer(0)+' '+unitOffer(1)+' '+saleInfo+' Izrada traje 3–4 dana.';
     const minimum = 'Minimalna količina sa logotipom je 50 kalendara ukupno. Možete kombinovati motive i formate, recimo 30 kalendara sa 7 listova i 20 sa 4 lista.';
     const faq = ['Kako da platim?','Kako odobravam izgled pre štampe?','Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
     const launch = document.createElement('button');
@@ -388,12 +389,12 @@
         showQuote(lastQuote,mode);return true;
       }
       if(lastQuote.length>1 && /^(?:a |za |a za )?\d+[?.! ]*$/.test(text)){
-        say('Za koji model menjamo količinu? Napišite, recimo, „ipak 100 Ikona“.');return true;
+        say('Za koji model menjamo količinu? Napišite, recimo, „ipak 100 Manastira“.');return true;
       }
       const lines=parts.map((part,i)=>quotePart(part,i===0?context:null));
       if(lines.some(l=>!l)){
         if(parts.length>1 && lines.some(l=>l?.hasNumber)){
-          say('Za računicu mi treba količina i naziv ili šifra za svaku stavku. Na primer: 30 Moja Srbija i 20 Ikona.');return true;
+          say('Za računicu mi treba količina i naziv ili šifra za svaku stavku. Na primer: 30 Manastira i 20 Vojvodine.');return true;
         }
         return false;
       }
@@ -507,7 +508,15 @@
       if(/priprem/.test(t)&&/naplac|doplac|placa|cena|kosta|besplat|gratis/.test(t)){
         say('Pošaljite nam tekst, fotografiju ili logotip. Proverićemo šta je potrebno za pripremu i u ponudi navesti da li se dodatno naplaćuje. Izradu počinjemo tek kada odobrite prikaz.');team();return;
       }
-      if(/akcij/.test(t)&&/traje|do kad|dokle|vazi/.test(t)){say(printInquiry+' '+minimum);return}
+      if(/akcij|popust|rabat|60\s*%/.test(t)){
+        t=t.replace(/60\s*%/g,' ');
+        if(/traje|do kad|dokle|vazi/.test(t) || !/\d|ston|zidn|cen[aeu]|koliko kost|lager|stanj/.test(t)){
+          say(saleInfo);
+          say('Bez štampe po komadu · 7 listova '+inv.formatPara(rates.wall7)+', 4 lista '+inv.formatPara(rates.wall4)+', stoni I '+inv.formatPara(rates.desk1)+', stoni II '+inv.formatPara(rates.desk2));
+          say(unitOffer(0)+' '+unitOffer(1)+' '+minimum);return;
+        }
+        t=t.replace(/\b(?:sa |na )?(?:popust\w*|akcij\w*|rabat\w*)/g,' cena ');
+      }
 
       const approval="Čim nam pošaljete podatke za štampu, sliku ili logotip, šaljemo vam prikaz proizvoda na odobrenje. Štampamo tek kada odobrite izgled.";
       if(/\b(?:prikaz(?:a|u|om)?|vizual|maket[au]|predlog izgleda|probni otisak)\b|kada?.*vid(?:im|eti).*izgled/.test(t) && !/do (?:ponedeljka|utorka|srede|cetvrtka|petka|subote|nedelje)/.test(t)){
@@ -548,6 +557,9 @@
         return;
       }
       if(priceGroup>1 && (isPlain||priceAsked||asksTotal) && !/stanj|lager|dostup|ima li|rok|traje|dana|prazni/.test(t)){
+        if(!products.some(item=>kind(item)===priceGroup && inv.orderable(data,item))){
+          say(types[priceGroup][0]+' · Trenutno rasprodato.');return;
+        }
         const amount=plainPrices[priceGroup];
         const prod=pricePart.product;
         const titleText=prod?title(prod):types[priceGroup][0];
@@ -667,7 +679,7 @@
       }
       if(/priprem|fajl/.test(t)){say(approval);team();return}
       if(!lastQuote.length&&!/\d/.test(t)&&/^(?:koliko (?:je|kosta) |cena )?(?:kalendar[a]? )?(?:sa|bez) (?:stamp\w*|logo\w*)[.?! ]*$/.test(t)){
-        say(printMode(t)==='plain'?'Kalendar sa 7 listova bez štampe košta 114 din. po komadu.':printInquiry+' '+minimum);pending={group:0,intent:'price'};return
+        say(printMode(t)==='plain'?'Kalendar sa 7 listova bez štampe košta '+inv.formatPara(rates.wall7)+' po komadu.':printInquiry+' '+minimum);pending={group:0,intent:'price'};return
       }
       if(shortQuestion&&!lastQuote.length&&!was&&/\d+/.test(t)&&!/\b400\s?\d{3}\b/.test(t)&&!/\b2027\b/.test(t)){
         const n=t.match(/\d+/g);
@@ -763,7 +775,7 @@
       result(intent,p,group,count);
     }
     say('Dobar dan! Napišite koliko kalendara želite i koje motive. Možete ih kombinovati.');
-    const welcome=choices([...(current&&kind(current)!==0?[]:[['30 Moja Srbija i 20 Ikona sa štampom','30 Moja Srbija i 20 Ikona sa štampom']]),['Koliko košta sa štampom?','Koliko košta sa štampom?'],['Katalog kalendara','Gde mogu da vidim sve modele?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
+    const welcome=choices([...(current&&kind(current)!==0?[]:[['30 Manastira i 20 Vojvodine sa štampom','30 Manastira i 20 Vojvodine sa štampom']]),['Koliko košta sa štampom?','Koliko košta sa štampom?'],['Katalog kalendara','Gde mogu da vidim sve modele?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
     welcome.classList.add('welcome-actions');
     let opener=launch;
     function openGuide(event){opener=event.currentTarget;dialog.showModal();$('header button').focus()}

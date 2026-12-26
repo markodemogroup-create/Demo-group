@@ -1,6 +1,6 @@
 {
   "_sta_je_ovo": "CENTRALNO STANJE ZALIHA I CENA KALENDARA. Ovo je jedini fajl koji se menja kada se menja magacin ili cena. Uputstvo: DEMO-GROUP-2027/TOOLS/CALENDAR-INVENTORY-README.md",
-  "_upozorenje": "CENE su iz odobrenog dokumenta „CENOVNIK KALENDARI 2027“ (EUR, bez PDV-a 20 %, plative u dinarima; potvrda vlasnika 24. 9. 2026) — polje price je iznos po komadu u evrima, identičan cenovniku. ZALIHE: količine iz popisa od 24.12.2026. prikazuju se uz Na stanju. Najavljene količine vode se odvojeno od trenutnog stanja. Režim confirmation ostaje: količinu i rok isporuke potvrđuje Demo Group.",
+  "_upozorenje": "Popis 26.12.2026. Prazne i nenavedene šifre su rasprodate. Polje price je redovna cena u EUR iz cenovnika. Akcija traje do isteka zaliha. Popust se računa samo na kalendar. Doplata za štampu je fiksna. Dinari su zapisani u parama.",
   "config": {
     "lowStockThreshold": 10,
     "commercePreview": true,
@@ -8,11 +8,32 @@
     "currency": "EUR",
     "priceBasis": "bez PDV-a",
     "priceListVersion": "Cenovnik kalendara 2027 (EUR bez PDV-a 20 %, plativo u dinarima; dostava besplatna za vrednost robe preko 12.000 RSD sa PDV-om; uštampavanje na upit)",
-    "stockUpdatedAt": "2026-12-24",
+    "stockUpdatedAt": "2026-12-26",
     "freeShipping": {
       "thresholdRsd": 12000,
       "rsdPerEur": 118,
       "vatPercent": 20
+    },
+    "promotion": {
+      "percent": 60,
+      "groups": {
+        "wall7": {
+          "regularPara": 11400,
+          "printPara": 2100
+        },
+        "wall4": {
+          "regularPara": 8000,
+          "printPara": 2000
+        },
+        "desk1": {
+          "regularPara": 9040,
+          "printPara": null
+        },
+        "desk2": {
+          "regularPara": 11100,
+          "printPara": null
+        }
+      }
     }
   },
   "products": {
@@ -23,9 +44,9 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/ikone-7-lista/index.html",
       "image": "assets/img/kalendari/ikone-7-lista/web-2027/card-white.webp",
-      "stock": 500,
+      "stock": 0,
       "arrivalDate": null,
-      "manualStatus": null,
+      "manualStatus": "rasprodato",
       "note": null,
       "price": 0.97,
       "commerceEnabled": true,
@@ -33,7 +54,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "IKONE 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "priroda-7-lista": {
       "type": "zidni",
@@ -42,7 +64,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/priroda-7-lista/index.html",
       "image": "assets/img/kalendari/priroda-7-lista/web-2027/card-white.webp",
-      "stock": 450,
+      "stock": 1300,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -52,7 +74,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "PRIRODA 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "manastiri-7-lista": {
       "type": "zidni",
@@ -61,7 +84,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/manastiri-7-lista/index.html",
       "image": "assets/img/kalendari/manastiri-7-lista/web-2027-r20260921/card-white.webp",
-      "stock": 600,
+      "stock": 1100,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -71,7 +94,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "MANASTIRI 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "moja-srbija-7-lista": {
       "type": "zidni",
@@ -90,7 +114,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "MOJA SRBIJA 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "duh-vremena-7-lista": {
       "type": "zidni",
@@ -99,7 +124,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/duh-vremena-7-lista/index.html",
       "image": "assets/img/kalendari/duh-vremena-7-lista/web-2027-r20260921/card-white.webp",
-      "stock": 1500,
+      "stock": 540,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -109,7 +134,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "DUH VREMENA 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "stara-srbija-7-lista": {
       "type": "zidni",
@@ -128,7 +154,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "STARA SRBIJA 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "duh-srbije-7-lista": {
       "type": "zidni",
@@ -147,7 +174,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "DUH SRBIJE 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "vojvodina-7-lista": {
       "type": "zidni",
@@ -156,7 +184,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/vojvodina-7-lista/index.html",
       "image": "assets/img/kalendari/vojvodina-7-lista/web-2027/card-white.webp",
-      "stock": 400,
+      "stock": 350,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -166,7 +194,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "VOJVODINA 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "vreme-lova-7-lista": {
       "type": "zidni",
@@ -175,7 +204,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/vreme-lova-7-lista/index.html",
       "image": "assets/img/kalendari/vreme-lova-7-lista/web-2027/card-white.webp",
-      "stock": 500,
+      "stock": 420,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -185,7 +214,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "VREME LOVA 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "drugari-7-lista": {
       "type": "zidni",
@@ -194,7 +224,7 @@
       "variant": "Zidni kalendar B3 · 7 lista · 33 × 56 cm",
       "url": "kalendari/drugari-7-lista/index.html",
       "image": "assets/img/kalendari/drugari-7-lista/web-2027-r20260921/card-white.webp",
-      "stock": 300,
+      "stock": 345,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -204,7 +234,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "MOJI LJUBIMCI 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "cvece-7-lista": {
       "type": "zidni",
@@ -223,7 +254,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "CVEĆE 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "automobili-7-lista": {
       "type": "zidni",
@@ -242,7 +274,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 7 listova",
         "row": "AUTOMOBILI 7 listova"
-      }
+      },
+      "saleGroup": "wall7"
     },
     "priroda-trodelni": {
       "type": "poslovni",
@@ -270,9 +303,9 @@
       "variant": "Poslovni trodelni kalendar · 31 × 59 cm (bez pokazivača)",
       "url": "kalendari/verski-trodelni/index.html",
       "image": "assets/img/kalendari/verski-trodelni/web-2027-trodelni-v2/thumb/01.webp",
-      "stock": 50,
+      "stock": 0,
       "arrivalDate": null,
-      "manualStatus": null,
+      "manualStatus": "rasprodato",
       "note": null,
       "price": 1.15,
       "commerceEnabled": true,
@@ -308,9 +341,9 @@
       "variant": "Poslovni kalendar · 12 listova · 30 × 57 cm",
       "url": "kalendari/verski-12-lista/index.html",
       "image": "assets/img/kalendari/verski-12-lista/web-2027-poslovni-v4/card-white.webp",
-      "stock": 50,
+      "stock": 0,
       "arrivalDate": null,
-      "manualStatus": null,
+      "manualStatus": "rasprodato",
       "note": null,
       "price": 0.97,
       "commerceEnabled": true,
@@ -327,7 +360,7 @@
       "variant": "Zidni kalendar B3 · 4 lista (kukica) · 33 × 56 cm",
       "url": "kalendari/ikone-4-lista/index.html",
       "image": "assets/img/kalendari/ikone-4-lista/web-2027/mockup/card-white.webp",
-      "stock": 1500,
+      "stock": 2000,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -337,7 +370,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 4 lista kukica",
         "row": "IKONE 4 lista (kukica)"
-      }
+      },
+      "saleGroup": "wall4"
     },
     "priroda-4-lista": {
       "type": "zidni",
@@ -346,7 +380,7 @@
       "variant": "Zidni kalendar B3 · 4 lista (kukica) · 33 × 56 cm",
       "url": "kalendari/priroda-4-lista/index.html",
       "image": "assets/img/kalendari/priroda-4-lista/web-2027/mockup/card-white.webp",
-      "stock": 400,
+      "stock": 500,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -356,7 +390,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 4 lista kukica",
         "row": "PRIRODA 4 lista (kukica)"
-      }
+      },
+      "saleGroup": "wall4"
     },
     "moja-srbija-4-lista": {
       "type": "zidni",
@@ -365,7 +400,7 @@
       "variant": "Zidni kalendar B3 · 4 lista (kukica) · 33 × 56 cm",
       "url": "kalendari/moja-srbija-4-lista/index.html",
       "image": "assets/img/kalendari/moja-srbija-4-lista/web-2027/mockup/card-white.webp",
-      "stock": 1500,
+      "stock": 270,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -375,7 +410,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 4 lista kukica",
         "row": "MOJA SRBIJA 4 lista (kukica)"
-      }
+      },
+      "saleGroup": "wall4"
     },
     "stara-srbija-4-lista": {
       "type": "zidni",
@@ -384,7 +420,7 @@
       "variant": "Zidni kalendar B3 · 4 lista (kukica) · 33 × 56 cm",
       "url": "kalendari/stara-srbija-4-lista/index.html",
       "image": "assets/img/kalendari/stara-srbija-4-lista/web-2027/mockup/card-white.webp",
-      "stock": 1000,
+      "stock": 1900,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -394,7 +430,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 4 lista kukica",
         "row": "STARA SRBIJA 4 lista (kukica)"
-      }
+      },
+      "saleGroup": "wall4"
     },
     "duh-srbije-4-lista": {
       "type": "zidni",
@@ -403,7 +440,7 @@
       "variant": "Zidni kalendar B3 · 4 lista (kukica) · 33 × 56 cm",
       "url": "kalendari/duh-srbije-4-lista/index.html",
       "image": "assets/img/kalendari/duh-srbije-4-lista/web-2027/mockup/card-white.webp",
-      "stock": 1200,
+      "stock": 580,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -413,7 +450,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 4 lista kukica",
         "row": "DUH SRBIJE 4 lista (kukica)"
-      }
+      },
+      "saleGroup": "wall4"
     },
     "manastiri-4-lista": {
       "type": "zidni",
@@ -422,7 +460,7 @@
       "variant": "Zidni kalendar B3 · 4 lista (kukica) · 33 × 56 cm",
       "url": "kalendari/manastiri-4-lista/index.html",
       "image": "assets/img/kalendari/manastiri-4-lista/web-2027/mockup/card-white.webp",
-      "stock": 1400,
+      "stock": 900,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -432,7 +470,8 @@
         "page": 1,
         "table": "Zidni kalendari B3 4 lista kukica",
         "row": "MANASTIRI 4 lista (kukica)"
-      }
+      },
+      "saleGroup": "wall4"
     },
     "ikone-stoni-2": {
       "type": "stoni",
@@ -451,7 +490,8 @@
         "page": 2,
         "table": "Stoni poslovni kalendari 23x16",
         "row": "IKONE II"
-      }
+      },
+      "saleGroup": "desk2"
     },
     "priroda-stoni-2": {
       "type": "stoni",
@@ -460,7 +500,7 @@
       "variant": "Stoni kalendar · položeni · 23 × 16 cm",
       "url": "kalendari/priroda-stoni-2/index.html",
       "image": "assets/img/kalendari/priroda-stoni-2/web-2027/mockup/card.webp",
-      "stock": 600,
+      "stock": 1000,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -470,7 +510,8 @@
         "page": 2,
         "table": "Stoni poslovni kalendari 23x16",
         "row": "PRIRODA II"
-      }
+      },
+      "saleGroup": "desk2"
     },
     "moja-srbija-stoni-2": {
       "type": "stoni",
@@ -489,7 +530,8 @@
         "page": 2,
         "table": "Stoni poslovni kalendari 23x16",
         "row": "MOJA SRBIJA II"
-      }
+      },
+      "saleGroup": "desk2"
     },
     "ikone": {
       "type": "stoni",
@@ -498,7 +540,7 @@
       "variant": "Stoni kalendar · uspravni · 14 × 21 cm",
       "url": "kalendari/ikone/index.html",
       "image": "assets/img/kalendari/ikone/web-2027/mockup/card.webp",
-      "stock": 500,
+      "stock": 1000,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -508,7 +550,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "IKONE 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     },
     "priroda": {
       "type": "stoni",
@@ -517,7 +560,7 @@
       "variant": "Stoni kalendar · uspravni · 14 × 21 cm",
       "url": "kalendari/priroda/index.html",
       "image": "assets/img/kalendari/priroda/web-2027/mockup/card.webp",
-      "stock": 500,
+      "stock": 1300,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -527,7 +570,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "PRIRODA 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     },
     "moja-srbija": {
       "type": "stoni",
@@ -546,7 +590,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "MOJA SRBIJA 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     },
     "manastiri": {
       "type": "stoni",
@@ -555,7 +600,7 @@
       "variant": "Stoni kalendar · uspravni · 14 × 21 cm",
       "url": "kalendari/manastiri/index.html",
       "image": "assets/img/kalendari/manastiri/web-2027/mockup/card.webp",
-      "stock": 500,
+      "stock": 600,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -565,7 +610,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "MANASTIRI 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     },
     "stara-srbija": {
       "type": "stoni",
@@ -584,7 +630,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "STARA SRBIJA 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     },
     "duh-srbije": {
       "type": "stoni",
@@ -593,7 +640,7 @@
       "variant": "Stoni kalendar · uspravni · 14 × 21 cm",
       "url": "kalendari/duh-srbije/index.html",
       "image": "assets/img/kalendari/duh-srbije/web-2027/mockup/card.webp",
-      "stock": 250,
+      "stock": 100,
       "arrivalDate": null,
       "manualStatus": null,
       "note": null,
@@ -603,7 +650,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "DUH SRBIJE 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     },
     "duh-vremena": {
       "type": "stoni",
@@ -612,9 +660,9 @@
       "variant": "Stoni kalendar · uspravni · 14 × 21 cm",
       "url": "kalendari/duh-vremena/index.html",
       "image": "assets/img/kalendari/duh-vremena/web-2027/mockup/card.webp",
-      "stock": 250,
+      "stock": 0,
       "arrivalDate": null,
-      "manualStatus": null,
+      "manualStatus": "rasprodato",
       "note": null,
       "price": 0.77,
       "commerceEnabled": true,
@@ -622,7 +670,8 @@
         "page": 2,
         "table": "Stoni kalendari 14x21",
         "row": "DUH VREMENA 14X21"
-      }
+      },
+      "saleGroup": "desk1"
     }
   }
 }
