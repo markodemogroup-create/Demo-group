@@ -44,20 +44,26 @@
     const norm = s => s.toLowerCase().replace(/[а-яђјљњћџ]/g,c=>latin[letters.indexOf(c)]||c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'dj');
     const money = n => new Intl.NumberFormat('sr-Latn-RS',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n)+' din.';
     const shipping = 'Preko 12.000 dinara dostava je besplatna. Do tog iznosa trošak dostave navodimo u ponudi.';
-    const withLogo=[rates.logo7,rates.logo4];
     const formatName=['7 listova','4 lista'];
-    const unitOffer=g=>formatName[g]+' sa logotipom · '+inv.formatPara(withLogo[g])+' po komadu.';
-    const saleInfo='Popust je 60% na zidne i stone kalendare na stanju. Štampa se obračunava po redovnoj ceni. Akcija traje do isteka zaliha.';
-    const printInquiry=unitOffer(0)+' '+unitOffer(1)+' '+saleInfo+' Izrada traje 3–4 dana.';
-    const minimum = 'Minimalna količina sa logotipom je 50 kalendara ukupno. Možete kombinovati motive i formate, recimo 30 kalendara sa 7 listova i 20 sa 4 lista.';
-    const faq = ['Kako da platim?','Kako odobravam izgled pre štampe?','Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina sa logotipom?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
+    const saleInfo='Svi dostupni kalendari su sniženi 60%. Akcija traje do isteka zaliha.';
+    const printInquiry='Cena štampe je na upit. Pošaljite nam šifru ili naziv modela, količinu i željeni rok. Pripremićemo posebnu ponudu.';
+    function requestPrint(){
+      lastQuote=[];pending={intent:'print'};
+      say(printInquiry);
+      link('Zatražite ponudu za štampu',current?new URL(current.url+'#upit',root).href:catalog+'#upit');
+      team();
+    }
+    const minimum = 'Za dodatnu štampu potrebno je najmanje 50 kalendara ukupno. Možete kombinovati motive i formate, recimo 30 kalendara sa 7 listova i 20 sa 4 lista.';
+    const faq = ['Kako da platim?','Kako odobravam izgled pre štampe?','Koliko traje izrada kalendara?','Do kada primate porudžbine?','Koliko košta kalendar sa štampom?','Koja je minimalna količina za štampu?','Gde mogu da vidim sve modele?','Gde mogu da pogledam reklamni materijal?','Koji kalendari imaju označene crkvene praznike?','Kako da pošaljem upit za uštampavanje?','Kada je dostava besplatna?','Kakvo je stanje lagera?','Kako da pošaljem upit?'];
     const launch = document.createElement('button');
     launch.type='button';
     launch.className='dg-launch dg-float';
     launch.textContent='Demo Group pomoćnik';
     launch.setAttribute('aria-haspopup','dialog');
     const cartHeader=document.querySelector('[data-cart-page] .dg-direct');
-    if(cartHeader) {launch.style.position='static';cartHeader.append(launch)}
+    const homeActions=document.querySelector('.ed-actions');
+    if(homeActions)homeActions.prepend(launch);
+    else if(cartHeader) {launch.style.position='static';cartHeader.append(launch)}
     else document.body.append(launch);
     const bar=document.querySelector('.action-bar');
     let barLaunch;
@@ -117,20 +123,17 @@
         if(!Number.isInteger(p.stock)||n>p.stock)team();return;
       }
 
-      if(group>1){lastQuote=[];selected=p||null;pending=null;other();return}
-      if(unavailable(p,intent==='print'?'printed':'plain',n))return;
+      if(unavailable(p,'plain',n))return;
+      if(intent==='print'||intent==='total'){requestPrint();return}
       if(group<0)group=0;
-      if(n){showQuote([{quantity:n,product:p,group}],intent==='print'?'printed':'both');return}
-      say((p?p.name+' · ':'')+(p||group===1?unitOffer(group):printInquiry)+'\n'+formatName[group]+' bez štampe · '+inv.formatPara(plainPrices[group])+' po komadu.\n'+minimum);
+      if(n && group<2){showQuote([{quantity:n,product:p,group}],'plain');return}
+      say((p?p.name+' · ':'')+types[group][0]+' bez štampe · '+inv.formatPara(plainPrices[group])+' po komadu.');
       pending={intent:'price',p,group};
     }
-    function other(){
-      say('Za ostale vrste kalendara cenu sa logotipom dajemo na upit. Pošaljite nam model i količinu da proverimo dostupnost i pripremimo ponudu.');
-      team();
-    }
+    function other(){requestPrint()}
 
     let lastQuote=[];
-    let lastMode="both";
+    let lastMode="plain";
     const formats=[
       /\b(?:7\s*(?:list\w*|l)|sedmolis\w*|sedam list\w*)\b/,
       /\b(?:4\s*(?:list\w*|l)|cetvorolis\w*|cetiri list\w*)\b/,
@@ -205,35 +208,32 @@
         && q.stock>0 && inv.orderable(data,q));
       if(alt){
         const g=kind(alt);
-        const price=mode==='plain'?inv.formatPara(plainPrices[g])+' bez štampe':inv.formatPara(withLogo[g])+' sa logotipom';
         say(alt.name+' · '+formatName[g]+' — na stanju '+alt.stock+' kom. '+
-            (amount>alt.stock?'Za veću količinu pošaljite upit.':price+' po komadu.'+(mode==='plain'?'':' Akcija traje do isteka zaliha. Minimum za štampu je 50 komada ukupno.')));
+            (amount>alt.stock?'Za veću količinu pošaljite upit.':inv.formatPara(plainPrices[g])+' po komadu bez štampe.'));
         link('Pogledajte '+alt.name+' · '+formatName[g],new URL(alt.url,root).href);
       }else link('Pogledajte ostale modele',catalog);
       return true;
     }
     function showQuote(lines,mode){
       if(lines.length===1 && unavailable(lines[0].product,mode,lines[0].quantity))return;
-      lastQuote=lines.map(l=>({...l})); lastMode=mode; pending=null;
+      if(mode==='printed'||mode==='mixed'){requestPrint();return}
+      lastQuote=lines.map(l=>({...l,mode:'plain'})); lastMode='plain'; pending=null;
       const walls=lines.filter(l=>l.group===0||l.group===1);
       if(!walls.length){lastQuote=[];selected=lines[0].product||null;pending=null;other();return}
-      let total=0,printed=0,sum=0,plainTotal=0;
+      let total=0,plainTotal=0;
       const requested=new Map();
       for (const l of walls) if(l.product) requested.set(l.product,(requested.get(l.product)||0)+l.quantity);
       const invalid=[...requested].some(([p,n])=>!(p.stock>=n)||!inv.orderable(data,p));
-      const tooFew=walls.reduce((s,l)=>s+((mode==='mixed'?l.mode:mode)==='plain'?0:l.quantity),0)<50;
       const card=append('div','','quote');
       const groups=[...new Set(walls.map(l=>l.group))];
       append('b','Zidni kalendari · '+groups.map(g=>formatName[g]).join(' i '),'',card);
       for(const l of walls){
         const p=l.product,n=l.quantity;
         total+=n;
-        const ink=mode==='printed'||mode==='both'||(mode==='mixed'&&l.mode==='printed');
-        if(ink)printed+=n;
-        const amount=n*(ink?withLogo[l.group]:plainPrices[l.group]);
-        sum+=amount;plainTotal+=n*plainPrices[l.group];
+        const amount=n*plainPrices[l.group];
+        plainTotal+=amount;
         const label=(p?p.name:'kalendar')+(groups.length>1?' ('+formatName[l.group]+')':'');
-        append('div',n+' × '+label+(mode==='mixed'?(ink?' sa štampom':' bez štampe'):'')+(invalid||mode==='both'||(ink&&tooFew)?'':' · '+inv.formatPara(amount)),'quote-line',card);
+        append('div',n+' × '+label+(invalid?'':' · '+inv.formatPara(amount)),'quote-line',card);
       }
       const issues=[...requested].filter(([p,n])=>p.stock<n||!(p.stock>0)||!inv.orderable(data,p));
       if(issues.length){lastQuote=[];
@@ -241,26 +241,9 @@
         append('div','Izaberite drugi motiv ili nam se javite radi provere.','quote-note',card);
         link('Pogledajte ostale modele',catalog);team();scrollQuote(card);return;
       }
-      const ok=printed>=50;
-      if(printed && !ok){
-        append('strong','Za štampu dodajte još '+(50-printed)+' kom.','',card);
-        append('div',minimum,'quote-note',card);
-      }
-      if(ok){
-        append('strong',(mode==='mixed'?'Ukupno · ':'Sa štampom · ')+inv.formatPara(sum),'',card);
-        const offers=groups.filter(g=>walls.some(l=>l.group===g&&(mode!=='mixed'||l.mode==='printed'))).map(unitOffer);
-        append('div',offers.join(' ')+' Akcija traje do isteka zaliha. Izrada 3–4 dana.','quote-note',card);
-      }
-      if(mode==='plain'||mode==='both'){
-        append(mode==='plain'?'strong':'div','Bez štampe · '+inv.formatPara(plainTotal)+(groups.length===1?' ('+total+' × '+inv.formatPara(plainPrices[groups[0]])+')':''),'quote-note',card);
-      }
-      if(walls.length!==lines.length)append('div','Zbir obuhvata samo zidne kalendare sa 7 listova i 4 lista. Za ostale modele sa štampom pošaljite upit.','quote-note',card);
-      const free=mode==='both'?plainTotal>1200000:(ok||mode==='plain')&&sum>1200000;
-      append('div',free?'Besplatna dostava · porudžbina je preko 12.000 dinara.':mode==='both'&&sum>1200000?'Sa štampom je dostava besplatna. '+shipping:shipping,'quote-note',card);
-      if(printed>0&&printed<50&&walls.length===1&&walls[0].product?.stock>=50){
-        const actions=append('div','','quote-buttons',card);
-        nextButton(actions,'Povećaj na 50 kom.',()=>showQuote([{...walls[0],quantity:50}],'printed'));
-      }
+      append('strong','Bez štampe · '+inv.formatPara(plainTotal)+(groups.length===1?' ('+total+' × '+inv.formatPara(plainPrices[groups[0]])+')':''),'quote-note',card);
+      if(walls.length!==lines.length)append('div','Zbir obuhvata samo zidne kalendare sa 7 listova i 4 lista.','quote-note',card);
+      append('div',plainTotal>1200000?'Besplatna dostava za porudžbine preko 12.000 dinara.':shipping,'quote-note',card);
       quoteControls(card);
       scrollQuote(card);
     }
@@ -297,8 +280,8 @@
       function follow(action){lastQuote=quoted;lastMode=mode;quoteAction(action,quoted)}
       nextButton(buttons,'Pogledaj modele',()=>follow('models'));
       nextButton(buttons,'Proveri stanje',()=>follow('stock'));
-      if(quoted.every(l=>l.product&&l.group<2)&& (mode==='plain'||quoted.filter(l=>mode!=='mixed'||l.mode==='printed').reduce((a,l)=>a+l.quantity,0)>=50))
-        nextButton(buttons,mode==='both'?'Upit sa štampom':'Pripremi upit',()=>prepare(quoted,mode));
+      if(quoted.every(l=>l.product&&l.group<2))
+        nextButton(buttons,'Pripremi upit',()=>prepare(quoted,'plain'));
       bulkContact(actions);
     }
     function cheaperQuote(lines){showQuote(lines,'plain')}
@@ -335,20 +318,20 @@
           say('Lager ažuriran '+inv.formatDate(fresh.config.stockUpdatedAt)+'\n'+rows.join('\n'));
         }).catch(()=>{say('Trenutno ne mogu da proverim lager. Dostupnost možete potvrditi sa našim timom.');team()});
       }else{
-        if(quote.some(l=>l.group>1)||items.some(i=>i.quantity>i.product.stock)){say('Za ovu kombinaciju prvo proverite dostupnost kod našeg tima.');team();return}if(lastMode!=='plain'&&quote.reduce((s,l)=>s+(lastMode==='mixed'&&l.mode==='plain'?0:l.quantity),0)<50){say(minimum);return}prepare(quote,lastMode);
+        if(quote.some(l=>l.group>1)||items.some(i=>i.quantity>i.product.stock)){say('Za ovu kombinaciju prvo proverite dostupnost kod našeg tima.');team();return}prepare(quote,'plain');
       }
     }
     function prepare(lines,mode){
       document.dispatchEvent(new Event('dg:prepare'));
-      const message='Dobar dan, molim ponudu za kalendare 2027. '+lines.map(l=>(l.product?l.product.name+' ('+sku(l.product)+')':types[l.group][0])+' × '+l.quantity+((mode==='mixed'?l.mode:mode)==='plain'?' bez štampe':' sa logotipom')).join(', ')+'.';
+      const message='Dobar dan, molim ponudu za kalendare 2027. '+lines.map(l=>(l.product?l.product.name+' ('+sku(l.product)+')':types[l.group][0])+' × '+l.quantity+' bez štampe').join(', ')+'.';
       say(message);
       if(lines.every(l=>l.group<2&&l.product)){
         const rows=new Map();
         for(const l of lines){
           const id=l.product.id;
-          const row=rows.get(id)||{productId:id,quantity:0,printed:0,quote:"seven"};
+          const row=rows.get(id)||{productId:id,quantity:0};
           row.quantity+=l.quantity;
-          if((mode==='mixed'?l.mode:mode)!=='plain')row.printed+=l.quantity;
+
           rows.set(id,row);
         }
         const token=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);
@@ -360,7 +343,7 @@
             sessionStorage.setItem('dgQuote:'+token,JSON.stringify([...rows.values()]));
           } catch { event.preventDefault();say('Pregledač trenutno ne može da sačuva izbor. Upit možete poslati i porukom.'); }
         };
-        append('div','U korpi će se za iste modele koristiti količine iz razgovora. Izbor štampe i obračun u dinarima prenose se zajedno sa modelima.','quote-note');
+        append('div','U korpi će se za iste modele koristiti količine iz razgovora. Iznos u korpi obuhvata samo kalendare.','quote-note');
       }
       share(message,'Kalendari 2027');
     }
@@ -510,10 +493,10 @@
       }
       if(/akcij|popust|rabat|60\s*%/.test(t)){
         t=t.replace(/60\s*%/g,' ');
-        if(/traje|do kad|dokle|vazi/.test(t) || !/\d|ston|zidn|cen[aeu]|koliko kost|lager|stanj/.test(t)){
+        if(/traje|do kad|dokle|vazi|akcijske cene|cene na akciji/.test(t) || !/\d|ston|zidn|cen[aeu]|koliko kost|lager|stanj/.test(t)){
           say(saleInfo);
           say('Bez štampe po komadu · 7 listova '+inv.formatPara(rates.wall7)+', 4 lista '+inv.formatPara(rates.wall4)+', stoni I '+inv.formatPara(rates.desk1)+', stoni II '+inv.formatPara(rates.desk2));
-          say(unitOffer(0)+' '+unitOffer(1)+' '+minimum);return;
+          say('Dodatna štampa je na upit.');return;
         }
         t=t.replace(/\b(?:sa |na )?(?:popust\w*|akcij\w*|rabat\w*)/g,' cena ');
       }
@@ -523,7 +506,7 @@
         say(approval);return;
       }
       const transit = 'Kurirska dostava traje jedan dan od predaje paketa kuriru.';
-      const printing = 'Izrada kalendara sa logotipom traje 3–4 dana od odobrenja prikaza.';
+      const printing = 'Izrada kalendara sa dodatnom štampom traje 3–4 dana od odobrenja prikaza.';
       if(/^(?:kurirska )?(?:dostava|isporuka|kurir)[?!. ]*$/.test(t)){say(printing+' '+transit+' '+shipping);return}
       const timingQuestion = /(?:koliko (?:dugo |dana )?(?:traje|treba|se ceka)|za koliko|koliko dana|\brok\b|kad[a]? .*(?:stiz|dostav|isporu|dobijam)|dan[ae]? posle izrade)/.test(t);
       const sameAsPrinting = /(?:isto|razlik|ukljuc|uracun|ulazi|racuna).*(?:izrad|dostav|isporu)|(?:izrad|dostav|isporu).*(?:isto|razlik|ukljuc|uracun|ulazi|racuna)/.test(t);
@@ -531,6 +514,12 @@
         const extra=/bez (?:stamp|logo)|blanko/.test(t)?'': ' '+printing;
         say(transit+extra+' '+shipping);
         return;
+      }
+      const wantsPrint=printMode(t)==='printed'||/sa i bez|bez i sa|brendiran|sa (?:mojim |nasim |vasim )?(?:log|stamp)|cena (?:u?stampe|logotipa)|(?:stamp|logo)\w*.*(?:cen[au]|kost)|(?:cen[au]|kost).*?(?:stamp|logo)/.test(t);
+      const calendarQuestion=!/flajer|ambalaz|fascikl|vizit|knjig|demoshop|olovk|upaljac|majic|rokovnik|reklamni materijal/.test(t);
+      if(calendarQuestion && !/stanj|lager|dostup|minimal|minimum|rok|traje|priprem|kada|odobri|dostav|isporuk/.test(t) &&
+         ((wantsPrint&&!/bez (?:stamp|log)|blanko/.test(t))||/sa i bez|bez i sa/.test(t)|| (was?.intent==='print'&&/^\d+\s*(?:kom\w*)?[.!? ]*$/.test(t)))){
+        requestPrint();return
       }
       const priceQuery=t.replace(/\b(?:akcijsk\w*|na akciji)\b/g,' ').replace(/\bkonac\w*\b/g,'').replace(/\s+/g,' ');
       const pricePart=quotePart(priceQuery,was?.group>=0?{product:was.p,group:was.group}:current?{product:current,group:kind(current)}:null);
@@ -545,11 +534,11 @@
         && !(lastQuote.length&&!pricePart.explicit&&!asksTotal) && !(pricePart.hasNumber&&!qty)){
         const prod=pricePart.product, mode=printMode(t);
         if(qty&&qty<=100000){
-          showQuote([pricePart],mode||(asksTotal&&qty>=50?'printed':'both'));
+          showQuote([pricePart],mode||'plain');
         }else if(!pricePart.hasNumber){
           const prefix=prod?prod.name+' · ':'';
-          if(mode!=='plain')say(prefix+unitOffer(priceGroup)+' Akcija traje do isteka zaliha. '+minimum);
-          if(mode!=='printed')say(prefix+formatName[priceGroup]+' bez štampe · '+inv.formatPara(plainPrices[priceGroup])+' po komadu.');
+          if(mode==='printed'){requestPrint();return}
+          say(prefix+formatName[priceGroup]+' bez štampe · '+inv.formatPara(plainPrices[priceGroup])+' po komadu.');
           if(prod&&!inv.orderable(data,prod))say('Za dostupnost ovog modela javite se našem timu.');
           lastQuote=[];pending={intent:'price',p:prod,group:priceGroup};
         }else{say('Unesite količinu od 1 do 100.000 komada.');return}
@@ -569,7 +558,7 @@
           say(titleText+' bez štampe · '+inv.formatPara(amount)+' po komadu.'+detail);
         }
         if(prod&&!inv.orderable(data,prod))say('Za dostupnost ovog modela javite se našem timu.');
-        if(!isPlain)say('Za cenu sa logotipom pošaljite model, količinu i željeni rok.');
+        if(!isPlain)say('Dodatna štampa je na upit.');
         if(asksTotal)say(finalNote);
         if(prod)link('Detalji i upit',new URL(prod.url+'#upit',root).href);
         lastQuote=[];return;
@@ -579,13 +568,12 @@
         const generic=priceQuery.match(/(?:^|\s)(\d{1,6})\s*(?:kom\w*\s+)?kalendar\w*\s*[?.!]*$/);
         const count=priceGroup===0?qty:generic?Number(generic[1]):0;
         if(count>0 && count<=100000 && (priceGroup===0 || (generic&&!/stoni|poslovn|trodel|4 list|12 list/.test(t)))){
-          const ink=!isPlain && count>=50;
-          const total=count*(ink?rates.logo7:rates.wall7);
+          const total=count*rates.wall7;
           const product=pricePart?.product;
           if(product && (!inv.orderable(data,product)||count>product.stock)){
             say('Prvo proveravamo dostupnost tražene količine. '+finalNote);return;
           }
-          say('Za '+count+' kalendara sa 7 listova '+(ink?'sa logotipom':'bez štampe')+' iznos je '+inv.formatPara(total)+(!isPlain&&!ink?' Za štampu logotipa potrebno je ukupno 50 komada.':''));
+          say('Za '+count+' kalendara sa 7 listova bez štampe iznos je '+inv.formatPara(total));
         } else if(!/\d/.test(t)&&document.querySelector('.cart-summary__row--total b')){
           const sum=document.querySelector('.cart-summary__row--total b').textContent;
           if(sum.includes('din.'))say('Iznos za kalendare u vašoj korpi je '+sum);
@@ -668,8 +656,7 @@
         if(!n){result('unit',context,kind(context),null);return}
       }
       if(/^(?:koliko (?:kosta|je) |cena |cena za )?(?:jedan )?(?:kalendar[a]? )?(?:sa (?:mojim )?(?:stampom|logotipom)|sa 7 listova sa stampom)[?!. ]*$/.test(t)&&(!lastQuote.length||/kalendar/.test(t))){
-        say(printInquiry+' '+minimum);pending={intent:'price',group:0};lastQuote=[];
-        choices([50,100,200].map(n=>[n+' kom.',n]),n=>showQuote([{group:0,quantity:n}],'printed'));return
+        requestPrint();return
       }
       if(/viber|whats|telefon|kontakt/.test(t)){team();return}
       if(/do kad|poslednj.*rok/.test(t)){say('Kalendare za 2027. možete poručiti do 20. januara 2027.');return}
@@ -775,17 +762,11 @@
       result(intent,p,group,count);
     }
     say('Dobar dan! Napišite koliko kalendara želite i koje motive. Možete ih kombinovati.');
-    const welcome=choices([...(current&&kind(current)!==0?[]:[['30 Manastira i 20 Vojvodine sa štampom','30 Manastira i 20 Vojvodine sa štampom']]),['Koliko košta sa štampom?','Koliko košta sa štampom?'],['Katalog kalendara','Gde mogu da vidim sve modele?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
+    const welcome=choices([...(current&&kind(current)!==0?[]:[['30 Manastira i 20 Vojvodine bez štampe','30 Manastira i 20 Vojvodine bez štampe']]),['Koje su akcijske cene?','Koliki je popust?'],['Katalog kalendara','Gde mogu da vidim sve modele?'],['Reklamni materijal','Gde mogu da pogledam reklamni materijal?']],reply);
     welcome.classList.add('welcome-actions');
     let opener=launch;
     function openGuide(event){opener=event.currentTarget;dialog.showModal();$('header button').focus()}
     launch.onclick=openGuide;
-    document.addEventListener('dg:estimate',event=>{
-      openGuide({currentTarget:event.detail.opener});welcome.remove();
-      const lines=event.detail.lines.map(l=>({group:l.id.endsWith('-4-lista')?1:0,quantity:l.quantity,product:products.find(p=>p.id===l.id)}));
-      say(lines.map(l=>l.quantity+' × '+l.product.name+' ('+formatName[l.group]+')').join(' + ')+' sa logotipom',true);
-      showQuote(lines,'printed');
-    });
     if(barLaunch)barLaunch.onclick=openGuide;
     if(inlineLaunch)inlineLaunch.onclick=openGuide;
     $('header button').onclick=()=>dialog.close();dialog.onclose=()=>opener.focus();

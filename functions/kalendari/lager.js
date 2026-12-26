@@ -32,13 +32,12 @@ function stockList(data) {
     line(36, 804, "DEMO GROUP   /   ŠABAC", 10, true);
     line(36, 769, "Lager kalendara 2027", 24, true);
     line(36, 748, "Stanje na dan " + stamp, 10);
-    if (promo) line(186, 748, promo.percent + "% popusta na kalendare do isteka zaliha. Štampa po redovnoj ceni.", 10, true);
+    if (promo) line(186, 748, promo.percent + "% popusta na kalendare do isteka zaliha. Štampa na upit.", 10, true);
     line(36, 724, "Šifra", 9, true); line(102, 724, "Model", 9, true);
-    line(251, 724, "Lager (kom.)", 9, true);
-    line(335, 724, "Bez štampe (din.)", 9, true);
-    line(422, 724, "EUR/kom.", 9, true);
-    line(482, 724, "Sa logom (din.)", 9, true);
-    line(36, 41, "Cene po komadu bez PDV-a. EUR se odnosi na kalendar bez štampe. Minimum za štampu je 50 komada.", 9);
+    line(265, 724, "Lager (kom.)", 9, true);
+    line(370, 724, "Bez štampe (din.)", 9, true);
+    line(490, 724, "EUR/kom.", 9, true);
+    line(36, 41, "Cene su po komadu, bez PDV-a i dodatne štampe. Za štampu pošaljite upit sa šiframa i količinama.", 9);
     commands.push("0.55 G 0.7 w 36 716 m 560 716 l S");
     line(36, 27, "demogroup.rs   |   Količinu i rok potvrđujemo pri upitu.", 9);
     line(515, 27, "Str. " + pages.length, 9);
@@ -56,14 +55,13 @@ function stockList(data) {
       if (y < (upcoming ? 70 : 55)) { newPage(); heading(name); }
       line(36, y, String(item.sku).replace(/^(\d{3})(\d{3})$/, "$1 $2"));
       line(102, y, item.name);
-      line(251, y, upcoming && !item.stock ? "Najavljen dolazak" : item.manualStatus === "rasprodato" ? "Rasprodato" : Number.isInteger(item.stock) && item.stock >= 0 ? item.stock.toLocaleString("sr-Latn-RS") : "Na upit");
+      line(265, y, upcoming && !item.stock ? "Najavljen dolazak" : item.manualStatus === "rasprodato" ? "Rasprodato" : Number.isInteger(item.stock) && item.stock >= 0 ? item.stock.toLocaleString("sr-Latn-RS") : "Na upit");
       const group = promo?.groups[item.saleGroup];
       if (item.stock > 0 && item.manualStatus !== "rasprodato") {
         const factor = group ? (100 - promo.percent) / 100 : 1;
         const base = group ? Math.round(group.regularPara * factor) : null;
-        line(335, y, base === null ? "Na upit" : amount(base), 9, true);
-        line(422, y, (item.price * factor).toFixed(3).replace(/0$/, "").replace(".", ","));
-        line(482, y, group?.printPara != null ? amount(base + group.printPara) : "Na upit");
+        line(370, y, base === null ? "Na upit" : amount(base), 9, true);
+        line(490, y, (item.price * factor).toFixed(3).replace(/0$/, "").replace(".", ","));
       }
       y -= 15;
       if (upcoming) {

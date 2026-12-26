@@ -1,6 +1,6 @@
 {
   "_sta_je_ovo": "CENTRALNO STANJE ZALIHA I CENA KALENDARA. Ovo je jedini fajl koji se menja kada se menja magacin ili cena. Uputstvo: DEMO-GROUP-2027/TOOLS/CALENDAR-INVENTORY-README.md",
-  "_upozorenje": "Popis 26.12.2026. Prazne i nenavedene šifre su rasprodate. Polje price je redovna cena u EUR iz cenovnika. Akcija traje do isteka zaliha. Popust se računa samo na kalendar. Doplata za štampu je fiksna. Dinari su zapisani u parama.",
+  "_upozorenje": "Popis 26.12.2026. Prazne i nenavedene šifre su rasprodate. Polje price je redovna cena u EUR iz cenovnika. Akcija traje do isteka zaliha. Popust se računa samo na kalendar. Štampa je samo na upit i nije uključena u cenu. Dinari su zapisani u parama.",
   "config": {
     "lowStockThreshold": 10,
     "commercePreview": true,
@@ -18,20 +18,16 @@
       "percent": 60,
       "groups": {
         "wall7": {
-          "regularPara": 11400,
-          "printPara": 2100
+          "regularPara": 11400
         },
         "wall4": {
-          "regularPara": 8000,
-          "printPara": 2000
+          "regularPara": 8000
         },
         "desk1": {
-          "regularPara": 9040,
-          "printPara": null
+          "regularPara": 9040
         },
         "desk2": {
-          "regularPara": 11100,
-          "printPara": null
+          "regularPara": 11100
         }
       }
     }

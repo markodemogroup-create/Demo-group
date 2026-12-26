@@ -212,7 +212,7 @@
   }
 
   // Fixed RSD prices, in para. Catalogue prices in EUR remain independent.
-  var regularRates = Object.freeze({wall7:11400,wall4:8000,desk1:9040,desk2:11100,business12:11400,three:13500,logo7:13500,logo4:10000});
+  var regularRates = Object.freeze({wall7:11400,wall4:8000,desk1:9040,desk2:11100,business12:11400,three:13500});
   var rates = regularRates, salePercent = 0;
   function applyPromotion(promo) {
     var next = Object.assign({}, regularRates);
@@ -220,8 +220,6 @@
     if (promo) Object.keys(promo.groups).forEach(function (key) {
       var group = promo.groups[key];
       next[key] = Math.round(group.regularPara * (100 - salePercent) / 100);
-      if (key === "wall7") next.logo7 = next[key] + group.printPara;
-      if (key === "wall4") next.logo4 = next[key] + group.printPara;
     });
     rates = window.dgInventory.rates = Object.freeze(next);
   }
@@ -238,18 +236,6 @@
     if(entry.type==="poslovni" && /-trodelni$/.test(id))return rates.three;
     return null;
   }
-  function logoPricePara(id){
-    if (/-7-lista$/.test(id)) return rates.logo7;
-    if (/-4-lista$/.test(id)) return rates.logo4;
-    return null;
-  }
-  function showLogoPrice(node, id){
-    var detail=document.createElement("span");
-    detail.className="dg-price-detail";
-    detail.textContent="sa logotipom";
-    node.append(formatPara(logoPricePara(id))," ",detail);
-  }
-  // Attach the discount to the base price only. Logo printing is never discounted.
   function showPlainPrice(node,id,entry){
     if(onSale(entry)){
       var tag=document.createElement("span");
@@ -269,7 +255,7 @@
     return whole+(n%100?","+String(n%100).padStart(2,"0"):"")+" din.";
   }
   window.dgInventory = {
-    rates:rates, onSale:onSale, showPlainPrice:showPlainPrice, logoPricePara:logoPricePara, showLogoPrice:showLogoPrice, dualPrice:dualPrice, cartPricePara:cartPricePara, formatPara:formatPara,
+    rates:rates, onSale:onSale, showPlainPrice:showPlainPrice, dualPrice:dualPrice, cartPricePara:cartPricePara, formatPara:formatPara,
     load: load, statusFor: statusFor, sellable: sellable, orderable: orderable, stockKnown: stockKnown,
     priceFor: priceFor, formatMoney: formatMoney, formatDate: formatDate, mode: mode, currency: currency, priceBasis: priceBasis,
     confirmNote: CONFIRM_NOTE, arrivalText: arrivalText, pastArrival: pastArrival,
@@ -310,26 +296,8 @@
     if (price !== null && key !== "rasprodato" && !el.parentNode.querySelector(".card-price")) {
       var pe = document.createElement("span");
       pe.className = "card-price";
-      var logo = logoPricePara(el.dataset.productId) && orderable(data,entry) && hasPositiveStock(entry);
-      var plainLabel=document.createElement("span");
-      plainLabel.className="dg-price-detail";
-      plainLabel.textContent="bez štampe";
       showPlainPrice(pe,el.dataset.productId,entry);
-      pe.append(" ",plainLabel);
-      if(logo){
-        var badge=document.createElement("span");
-        badge.className="dg-logo-price";
-        showLogoPrice(badge,el.dataset.productId);
-        el.parentNode.insertBefore(badge,el.nextSibling);
-        badge.after(pe);return;
-      }
       el.parentNode.insertBefore(pe, el.nextSibling);
-      if (key !== "rasprodato") {
-        var ask=document.createElement("span");
-        ask.className="dg-ask-price";
-        ask.textContent="Sa logotipom na upit";
-        pe.after(ask);
-      }
     }
   }
 
