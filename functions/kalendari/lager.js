@@ -37,7 +37,7 @@ function stockList(data) {
     line(265, 724, "Lager (kom.)", 9, true);
     line(370, 724, "Bez štampe (din.)", 9, true);
     line(490, 724, "EUR/kom.", 9, true);
-    line(36, 41, "Cene su po komadu, bez PDV-a i dodatne štampe. Za štampu pošaljite upit sa šiframa i količinama.", 9);
+    line(36, 41, "Cene su konačne, po komadu. Štampa je na upit.", 9);
     commands.push("0.55 G 0.7 w 36 716 m 560 716 l S");
     line(36, 27, "demogroup.rs   |   Količinu i rok potvrđujemo pri upitu.", 9);
     line(515, 27, "Str. " + pages.length, 9);
